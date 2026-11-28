@@ -29,6 +29,11 @@ jobs:
           cp -r public/. _site/
           cp -r lib data manual _site/
           touch _site/.nojekyll
+          # 캐시 무효화: 배포마다 파일 주소에 ?v=커밋 → 새 index.html을 받는 순간 옛 js·css·json이 섞이지 않음
+          v=${GITHUB_SHA::7}
+          sed -i "s#href=\"style.css\"#href=\"style.css?v=$v\"#; s#src=\"app.js\"#src=\"app.js?v=$v\"#" _site/index.html
+          sed -i "s#\(from '\./[^']*\.js\)'#\1?v=$v'#g" _site/*.js _site/lib/*.js
+          sed -i "s#\.json\`#.json?v=$v\`#" _site/lib/data.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
