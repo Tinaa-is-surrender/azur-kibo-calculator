@@ -136,11 +136,12 @@
       <label>원하는 속도 이상 <input name="atLeast" type="number" min="0" placeholder="예: 850"></label>
       <label class="check"><input name="ride1" type="checkbox"> 승마술 훈련 I</label>
       <label class="check"><input name="ride2" type="checkbox"> 승마술 훈련 II</label>
+      <label class="check"><input name="skill" type="checkbox"> 탈것 스킬 (속도 증가 최대)</label>
     </form>
     <div class="out"></div>
     <div class="card rank" id="mount-rank"><h2>속도 순위</h2>
       <div class="filters"><label>이동 방식 <select name="mode"><option>달리기</option><option>비행</option><option>수영</option></select></label></div>
-      <p class="muted">평균 속도 순(보정값 0.92~1.10배 분포의 기대값, 위의 승마술 선택 반영). 키보 이름을 누르면 위에서 자세히 봅니다.</p>
+      <p class="muted">평균 속도 순(보정값 0.92~1.10배 분포의 기대값, 위의 승마술·탈것 스킬 선택 반영). 키보 이름을 누르면 위에서 자세히 봅니다.</p>
       <div class="scroll"></div></div>
   </section>
 
@@ -165,7 +166,8 @@
   <button type="button" class="tab" aria-expanded="false">저장한 키보 <span class="count"></span></button>
   <ul class="list"></ul>
 </aside>
-<footer><a href="https://azurpromilia.nexon.com/support/probability/3587098" target="_blank" rel="noopener">넥슨 확률 공개 자료</a> 기반 비공식 계산기입니다. 데이터 기준: <span id="asof"></span></footer>
+<footer><a href="https://azurpromilia.nexon.com/support/probability/3587098" target="_blank" rel="noopener">넥슨 확률 공개 자료</a> 기반 비공식 계산기입니다. 데이터 기준: <span id="asof"></span>
+  <br>탈것 스킬·팬텀플라이·나이트폴 기본 속도: <a href="https://promilia.wiki/pet" target="_blank" rel="noopener">promilia.wiki</a> (중국 서버 게임 데이터)</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

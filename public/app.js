@@ -366,13 +366,18 @@ setup('mount', {
     if (!r) return;
     const k = r.variants.find(x => x.name === v.kibo) ?? r.variants[0];
     if (k.error) { out.innerHTML = `<div class="card error">${esc(k.error)}</div>`; return; }
-    if (k.fixed) { out.innerHTML = `<div class="card"><h2>${esc(k.name)}</h2><div class="hero">${k.displayed}</div><p class="muted">속도 고정 개체 — 보정 없이 기본 속도(승마술 선택 시 그 배율만)가 적용됩니다.</p></div>`; return; }
+    // 단계별 속도 범위 + 탈것 스킬(중국 서버 데이터)
+    const extra = `<div class="card"><h2>${esc(k.mode)} 속도 범위 (단계별)</h2>
+      ${table(['적용', '증가율', '최저 ~ 최고'], k.levels.map(l => [esc(l.label), `+${l.bonus}%`, k.fixed ? `${l.speed[0]}` : `${l.speed[0]} ~ ${l.speed[1]}`]), true)}
+      <p class="muted">증가율은 모두 더해서 곱한다고 가정(합연산)했습니다.</p>
+      ${k.skill ? `<h2>탈것 스킬 · ${esc(k.skill.skill)}</h2><p>${esc(k.skill.desc)}</p><p class="muted">중국 서버 데이터(${esc(k.skill.cn)})를 옮긴 것으로, 한국 서버 스킬 이름·수치와 다를 수 있습니다.${k.skill.pct ? ` 속도 계산에는 최대 효과 +${k.skill.pct}%를 씁니다.` : ''}</p>` : '<p class="muted">이 키보의 탈것 스킬 자료가 없습니다.</p>'}</div>`;
+    if (k.fixed) { out.innerHTML = `<div class="card"><h2>${esc(k.name)}</h2><div class="hero">${k.displayed}</div><p class="muted">속도 고정 개체 — 보정 없이 기본 속도(승마술·탈것 스킬 선택 시 그 증가율만)가 적용됩니다.</p></div>` + extra; return; }
     const at = v.atLeast !== '' && k.probabilityAtLeast !== undefined
       ? `<div class="card"><div class="muted">${esc(k.mode)} 속도 ${esc(v.atLeast)} 이상</div><div class="hero">${pct(k.probabilityAtLeast)}</div>${k.probabilityAtLeast > 0 ? `<div class="muted">평균 ${Math.ceil(1 / k.probabilityAtLeast).toLocaleString()}마리에 1번</div>` : ''}</div>` : '';
     out.innerHTML = at + `<div class="card"><h2>${esc(k.name)} · ${esc(k.mode)} 속도 구간별 확률</h2>
-      <div class="muted">기본 속도 ${k.base}${info(k.note)} × 보정 0.92~1.10배${v.ride1 || v.ride2 ? ` × 승마술 ${1 + 0.05 * (v.ride1 + v.ride2)}배` : ''} · 화면 표시는 소수점 버림</div>
+      <div class="muted">기본 속도 ${k.base}${info(k.note)} × 보정 0.92~1.10배${v.ride1 || v.ride2 || (v.skill && k.skill?.pct) ? ` × ${(100 + 5 * (v.ride1 + v.ride2) + (v.skill ? k.skill?.pct ?? 0 : 0)) / 100}배(${[v.ride1 || v.ride2 ? '승마술' : '', v.skill && k.skill?.pct ? '탈것 스킬' : ''].filter(Boolean).join('·')})` : ''} · 화면 표시는 소수점 버림</div>
       ${columns(k.bands.map(b => ({ value: b.probability, tip: `${b.speed[0]} ~ ${b.speed[1]} (×${b.multiplier[0].toFixed(3)}~${b.multiplier[1].toFixed(3)})\n${pct(b.probability)}` })), { axis: [k.bands[0].speed[0], k.bands.at(-1).speed[1]] })}
-      ${table(['속도', '보정 배율', '확률'], k.bands.map(b => [`${b.speed[0]} ~ ${b.speed[1]}`, `${b.multiplier[0].toFixed(3)} ~ ${b.multiplier[1].toFixed(3)}`, pct(b.probability)]))}</div>`;
+      ${table(['속도', '보정 배율', '확률'], k.bands.map(b => [`${b.speed[0]} ~ ${b.speed[1]}`, `${b.multiplier[0].toFixed(3)} ~ ${b.multiplier[1].toFixed(3)}`, pct(b.probability)]))}</div>` + extra;
   },
 });
 
@@ -426,12 +431,12 @@ function rankTable(card, head, rows, tabId) {
 {
   const card = $('#mount-rank'), sel = card.querySelector('[name=mode]'), f = $('#mount form');
   const draw = async () => {
-    const all = api('mount-ranking', { ride1: f.ride1.checked, ride2: f.ride2.checked });
+    const all = api('mount-ranking', { ride1: f.ride1.checked, ride2: f.ride2.checked, skill: f.skill.checked });
     const rows = all.filter(k => k.mode === sel.value).sort((a, b) => b.mean - a.mean || b.max - a.max);
     rankTable(card, ['키보', '기본 속도', '화면 속도 범위', '평균'], rows.map(k => [k.name, k.mode, k.base + info(k.note), k.fixed ? `${k.min} (고정)` : `${k.min} ~ ${k.max}`, k.mean.toFixed(1)]), 'mount');
   };
   sel.addEventListener('change', draw);
-  f.ride1.addEventListener('change', draw); f.ride2.addEventListener('change', draw);
+  for (const c of [f.ride1, f.ride2, f.skill]) c.addEventListener('change', draw);
   draw();
 }
 {

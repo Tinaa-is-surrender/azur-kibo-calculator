@@ -68,3 +68,12 @@ test('탈것: 없는 이동 방식·숫자 아닌 속도는 오류', () => {
   assert.ok(mountSpeed({ kibo: '엘리뇽', mode: '수영' }).error);
   assert.ok(mountSpeed({ kibo: '엘리뇽', atLeast: NaN }).error);
 });
+
+test('탈것: 단계별 범위와 탈것 스킬(합연산, 수영 전용 증가 포함)', () => {
+  const pf = mountSpeed({ kibo: '팬텀플라이' }).variants[0];
+  assert.deepEqual(pf.levels.map(l => l.speed), [[690, 825], [724, 866], [759, 907], [862, 1031]]);
+  assert.deepEqual(mountSpeed({ kibo: '팬텀플라이', riding: 2, skill: true }).variants[0].bands.at(-1).speed[1], 1031);
+  assert.equal(mountSpeed({ kibo: '비버 마스터', mode: '수영' }).variants[0].skill.pct, 20);
+  assert.equal(mountSpeed({ kibo: '비버 마스터' }).variants[0].skill.pct, 10);
+  assert.equal(mountSpeed({ kibo: '우르' }).variants[0].levels.length, 3); // 속도 스킬 없음
+});
