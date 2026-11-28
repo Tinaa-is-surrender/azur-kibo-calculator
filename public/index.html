@@ -134,11 +134,13 @@
       <datalist id="find-mount"></datalist>
       <label>이동 방식 <select name="mode"></select></label>
       <label>원하는 속도 이상 <input name="atLeast" type="number" min="0" placeholder="예: 850"></label>
+      <label class="check"><input name="ride1" type="checkbox"> 승마술 훈련 I</label>
+      <label class="check"><input name="ride2" type="checkbox"> 승마술 훈련 II</label>
     </form>
     <div class="out"></div>
     <div class="card rank" id="mount-rank"><h2>속도 순위</h2>
       <div class="filters"><label>이동 방식 <select name="mode"><option>달리기</option><option>비행</option><option>수영</option></select></label></div>
-      <p class="muted">평균 속도 순(보정값 0.92~1.10배 분포의 기대값). 키보 이름을 누르면 위에서 자세히 봅니다.</p>
+      <p class="muted">평균 속도 순(보정값 0.92~1.10배 분포의 기대값, 위의 승마술 선택 반영). 키보 이름을 누르면 위에서 자세히 봅니다.</p>
       <div class="scroll"></div></div>
   </section>
 

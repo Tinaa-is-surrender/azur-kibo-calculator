@@ -24,6 +24,8 @@ test('탈것: 이름 파싱(줄바꿈·고정·한정어)과 속도 계산', () 
   assert.ok(w.probabilityAtLeast > 0 && w.probabilityAtLeast < 1);
   const pf = mountSpeed({ kibo: '팬텀플라이' }).variants[0];   // 넥슨 700 → 실측 기반 750 보정
   assert.ok(pf.base === 750 && pf.note.includes('700'));
+  const w2 = mountSpeed({ kibo: '프로스트 울프', riding: 2 }).variants[0];
+  assert.deepEqual(w2.bands.at(-1).speed, [ Math.floor(800 * 1.094 * 1.1), 968 ]); // 승마술 2개 = 1.10배 합연산
   assert.equal(mountSpeed({ kibo: '스타 만타', mode: '수영' }).variants[0].bands[0].speed[0], Math.floor(799.98 * 0.92));
 });
 
