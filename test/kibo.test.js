@@ -24,3 +24,11 @@ test('가돌리: 종족값·속성·획득 경로·하우징', () => {
   assert.deepEqual(k.housing['알 부화'].works.map(w => w.work), ['벌목', '채굴']);
   assert.ok(k.innate.length >= 6);
 });
+
+test('도감번호: 모든 키보에 겹치지 않는 번호, 1번은 새싹 여우', async () => {
+  const { load } = await import('../lib/data.js');
+  const dex = load('kibo-dex', 'manual').numbers;
+  assert.deepEqual(Object.keys(dex).sort(), [...kiboNames()].sort());
+  assert.equal(new Set(Object.values(dex)).size, Object.keys(dex).length);
+  assert.equal(dex['새싹 여우'], '1');
+});

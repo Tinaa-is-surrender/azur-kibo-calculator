@@ -87,9 +87,14 @@ function setup(id, { sync, run }) {
   sync(form, null); go();
 }
 
-// 검색창 자동완성 목록(#find-id)을 채우고, 중복 없이 가나다순 이름 목록을 돌려준다
+// 도감번호(중국 서버 기준) 순서. '12A' 같은 변형은 원래 번호 바로 뒤, 번호 없는 이름은 맨 뒤 가나다순
+const dexKey = n => (meta.dex[n] ? parseInt(meta.dex[n]) + (/\D$/.test(meta.dex[n]) ? 0.5 : 0) : Infinity);
+const byDex = (a, b) => dexKey(a) - dexKey(b) || a.localeCompare(b, 'ko');
+const byNo = Object.fromEntries(Object.entries(meta.dex).map(([n, no]) => [no, n]));
+
+// 검색창 자동완성 목록(#find-id)을 채우고, 중복 없이 도감번호순 이름 목록을 돌려준다
 function kiboList(id, names) {
-  const all = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'ko'));
+  const all = [...new Set(names)].sort(byDex);
   $(`#find-${id}`).innerHTML = all.map(n => `<option value="${esc(n)}">`).join('');
   return all;
 }
@@ -97,8 +102,8 @@ function kiboList(id, names) {
 document.addEventListener('input', e => {
   const dl = e.target.list, q = e.target.value.trim();
   if (!dl) return;
-  const rank = o => (o.value.startsWith(q) ? 0 : 1);
-  dl.replaceChildren(...[...dl.options].sort((a, b) => rank(a) - rank(b) || a.value.localeCompare(b.value, 'ko')));
+  const rank = o => (o.value.startsWith(q) || meta.dex[o.value]?.startsWith(q.toUpperCase()) ? 0 : 1);
+  dl.replaceChildren(...[...dl.options].sort((a, b) => rank(a) - rank(b) || byDex(a.value, b.value)));
 });
 
 // ---- 키보 먼저 고르기: 입력한 키보를 얻을 수 있는 경로·분류(알)만 선택지로 남긴다 ----
@@ -129,17 +134,18 @@ const kiboHint = out => (out.innerHTML = '<div class="card muted">키보 이름�
 
 // ---- 키보 도감 ----
 const dl = $('#kibo-list');
-dl.innerHTML = meta.kibos.map(n => `<option value="${esc(n)}">`).join('');
+dl.innerHTML = [...meta.kibos].sort(byDex).map(n => `<option value="${esc(n)}" label="No.${esc(meta.dex[n] ?? '-')}">`).join('');
 const WL = ['1', '2', '3', '4~7'];
 setup('dex', {
   sync() {},
   async run(v, out) {
-    if (!meta.kibos.includes(v.name)) { out.innerHTML = v.name ? '<div class="card muted">목록에서 키보를 골라 주세요.</div>' : ''; return; }
-    const k = await call('kibo', { name: v.name }, out);
+    const q = v.name.trim(), name = meta.kibos.includes(q) ? q : byNo[q.replace(/^no\.?\s*/i, '').toUpperCase()]; // 이름 또는 도감번호(1, No.1, 12A)
+    if (!name) { out.innerHTML = q ? '<div class="card muted">목록에서 키보를 고르거나 도감번호를 입력해 주세요.</div>' : ''; return; }
+    const k = await call('kibo', { name }, out);
     if (!k) return;
     const list = xs => (xs.length ? xs.map(esc).join(', ') : '<span class="muted">없음</span>');
     const housingRows = Object.entries(k.housing).flatMap(([route, h]) => h.works.map(w => [`${route}${h.region ? ` <span class="muted">(${esc(h.region)} · ${esc(h.group)})</span>` : ''}`, esc(w.work), ...w.ranges.map(r => `${r[0]}~${r[1]}`)]));
-    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${esc(k.name)} <span class="muted">${esc(k.code ?? '')}</span></h2>
+    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${esc(k.name)} <span class="muted">${meta.dex[k.name] ? `No.${esc(meta.dex[k.name])}` : ''}</span></h2>
         <div>${k.elements.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}
         ${k.shiny ? `<span class="muted"> · 반짝 개체: 포획 ${k.shiny.capture ? '가능' : '없음'}, 부화 ${k.shiny.hatch ? '가능' : '없음'}</span>` : ''}</div></div>
       <div class="grid2">
