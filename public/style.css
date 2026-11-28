@@ -62,6 +62,7 @@ footer a:hover { text-decoration: underline; }
 .filters input:disabled, .filters select:disabled { opacity: .45; }
 .filters input[type=number] { width: 110px; min-width: 0; }
 /* 체크박스 → 켜기/끄기 스위치 */
+.filters .stack { display: flex; flex-direction: column; gap: 2px; }
 .filters label.check { flex-direction: row; align-items: center; gap: 10px; height: 38px; color: var(--text-primary); font-size: 15px; cursor: pointer; }
 .filters input[type=checkbox] { appearance: none; -webkit-appearance: none; margin: 0; width: 46px; height: 28px; border-radius: 999px; background: var(--fill); position: relative; cursor: pointer; transition: background .2s; flex: none; }
 .filters input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.2); transition: transform .2s; }

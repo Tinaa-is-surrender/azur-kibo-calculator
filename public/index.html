@@ -134,8 +134,10 @@
       <datalist id="find-mount"></datalist>
       <label>이동 방식 <select name="mode"></select></label>
       <label>원하는 속도 이상 <input name="atLeast" type="number" min="0" placeholder="예: 850"></label>
-      <label class="check"><input name="ride1" type="checkbox"> 승마술 훈련 I</label>
-      <label class="check"><input name="ride2" type="checkbox"> 승마술 훈련 II</label>
+      <div class="stack">
+        <label class="check"><input name="ride1" type="checkbox" checked> 승마술 훈련 I</label>
+        <label class="check"><input name="ride2" type="checkbox"> 승마술 훈련 II</label>
+      </div>
       <label class="check"><input name="skill" type="checkbox"> 탈것 스킬 (속도 증가 최대)</label>
     </form>
     <div class="out"></div>
