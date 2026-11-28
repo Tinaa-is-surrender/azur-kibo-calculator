@@ -42,6 +42,8 @@ function hbars(items) {
   const max = Math.max(...items.map(i => i.value)) || 1;
   return `<div class="hbar">${items.map(i => `<div class="row" data-tip="${esc(i.tip)}"><span>${i.label}</span><div class="track"><div class="bar" style="width:${(i.value / max) * 100}%"></div></div><span class="val">${pct(i.value)}</span></div>`).join('')}</div>`;
 }
+// 동그라미 i 안내: 마우스를 올리면 설명이 뜬다
+const info = t => t ? `<span class="info" role="img" aria-label="${esc(t)}" data-note="${esc(t)}">i</span>` : '';
 const table = (head, rows, open = false) => `<details${open ? ' open' : ''}><summary>표로 보기</summary><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${i ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></details>`;
 
 // 양 끝 0.05%씩(합 0.1%)의 드문 꼬리를 뺀 범위를 최대 40칸으로 묶는다 — 차트 전용, 표는 넥슨 구간 그대로
@@ -155,7 +157,7 @@ setup('dex', {
         <table><thead><tr><th>인자</th><th>등급</th><th>효과</th></tr></thead><tbody>${k.innate.map(x => `<tr><td>${esc(x.name)}</td><td>${chip(x.grade)}</td><td>${esc(x.effect)}</td></tr>`).join('')}</tbody></table>
         <p class="muted">추가 인자는 ${k.elements.map(esc).join('·')} 속성과 공통 후보에서 나옵니다(인자 탭).</p></div>
       ${k.mount ? `<div class="card"><h2>탈것</h2><table><thead><tr><th>개체</th><th>이동 방식</th><th>기본 속도</th><th>보정</th></tr></thead><tbody>
-        ${k.mount.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.modes.join(', '))}</td><td>${Object.entries(m.speed).map(([a, b]) => `${a} ${b}`).join(' · ')}</td><td>${m.fixed ? '고정 (1.00배)' : '0.92~1.10배'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        ${k.mount.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.modes.join(', '))}</td><td>${Object.entries(m.speed).map(([a, b]) => `${a} ${b}`).join(' · ')}${info(m.note)}</td><td>${m.fixed ? '고정 (1.00배)' : '0.92~1.10배'}</td></tr>`).join('')}</tbody></table></div>` : ''}
       ${housingRows.length || k.fixedHousing.length ? `<div class="card"><h2>하우징 작업</h2>
         ${housingRows.length ? `<table><thead><tr><th>경로</th><th>작업</th>${WL.map(w => `<th>월드 ${w}</th>`).join('')}</tr></thead><tbody>${housingRows.map(r => `<tr>${r.map((c, i) => `<td class="${i > 1 ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
         ${k.fixedHousing.length ? `<p class="muted">점수 고정 개체: ${k.fixedHousing.map(x => `${esc(x.condition)} — ${esc(x.works.join('·'))} ${esc(x.scores.join('/'))}점`).join(' / ')}</p>` : ''}</div>` : ''}`;
@@ -368,7 +370,7 @@ setup('mount', {
     const at = v.atLeast !== '' && k.probabilityAtLeast !== undefined
       ? `<div class="card"><div class="muted">${esc(k.mode)} 속도 ${esc(v.atLeast)} 이상</div><div class="hero">${pct(k.probabilityAtLeast)}</div>${k.probabilityAtLeast > 0 ? `<div class="muted">평균 ${Math.ceil(1 / k.probabilityAtLeast).toLocaleString()}마리에 1번</div>` : ''}</div>` : '';
     out.innerHTML = at + `<div class="card"><h2>${esc(k.name)} · ${esc(k.mode)} 속도 구간별 확률</h2>
-      <div class="muted">기본 속도 ${k.base} × 보정 0.92~1.10배 · 화면 표시는 소수점 버림</div>
+      <div class="muted">기본 속도 ${k.base}${info(k.note)} × 보정 0.92~1.10배 · 화면 표시는 소수점 버림</div>
       ${columns(k.bands.map(b => ({ value: b.probability, tip: `${b.speed[0]} ~ ${b.speed[1]} (×${b.multiplier[0].toFixed(3)}~${b.multiplier[1].toFixed(3)})\n${pct(b.probability)}` })), { axis: [k.bands[0].speed[0], k.bands.at(-1).speed[1]] })}
       ${table(['속도', '보정 배율', '확률'], k.bands.map(b => [`${b.speed[0]} ~ ${b.speed[1]}`, `${b.multiplier[0].toFixed(3)} ~ ${b.multiplier[1].toFixed(3)}`, pct(b.probability)]))}</div>`;
   },
@@ -427,7 +429,7 @@ function rankTable(card, head, rows, tabId) {
   const draw = async () => {
     all ??= api('mount-ranking');
     const rows = all.filter(k => k.mode === sel.value).sort((a, b) => b.mean - a.mean || b.max - a.max);
-    rankTable(card, ['키보', '기본 속도', '화면 속도 범위', '평균'], rows.map(k => [k.name, k.mode, k.base, k.fixed ? `${k.min} (고정)` : `${k.min} ~ ${k.max}`, k.mean.toFixed(1)]), 'mount');
+    rankTable(card, ['키보', '기본 속도', '화면 속도 범위', '평균'], rows.map(k => [k.name, k.mode, k.base + info(k.note), k.fixed ? `${k.min} (고정)` : `${k.min} ~ ${k.max}`, k.mean.toFixed(1)]), 'mount');
   };
   sel.addEventListener('change', draw);
   draw();
