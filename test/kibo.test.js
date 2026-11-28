@@ -32,3 +32,12 @@ test('도감번호: 모든 키보에 겹치지 않는 번호, 1번은 새싹 여
   assert.equal(new Set(Object.values(dex)).size, Object.keys(dex).length);
   assert.equal(dex['새싹 여우'], '1');
 });
+
+test('도감: 넥슨 자료에 없는 키보와 빈 번호까지 합쳐 번호가 겹치지 않는다', async () => {
+  const { load } = await import('../lib/data.js');
+  const dex = load('kibo-dex', 'manual').numbers, sp = load('kibo-special', 'manual');
+  const all = [...Object.values(dex), ...sp.kibos.map(k => k.no), ...sp.missing];
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(sp.kibos.every(k => !(k.name in dex)));
+  assert.equal(sp.kibos.find(k => k.no === '54A').name, '파모라');
+});

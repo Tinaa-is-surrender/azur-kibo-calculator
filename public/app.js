@@ -88,9 +88,12 @@ function setup(id, { sync, run }) {
 }
 
 // 도감번호(중국 서버 기준) 순서. '12A' 같은 변형은 원래 번호 바로 뒤, 번호 없는 이름은 맨 뒤 가나다순
-const dexKey = n => (meta.dex[n] ? parseInt(meta.dex[n]) + (/\D$/.test(meta.dex[n]) ? 0.5 : 0) : Infinity);
+// 넥슨 자료에 없는 키보(특수 개체 등)도 도감에는 번호와 함께 올린다
+const special = Object.fromEntries(meta.special.kibos.map(k => [k.name, k]));
+const DEX = { ...meta.dex, ...Object.fromEntries(meta.special.kibos.map(k => [k.name, k.no])) };
+const dexKey = n => (DEX[n] ? parseInt(DEX[n]) + (/\D$/.test(DEX[n]) ? 0.5 : 0) : Infinity);
 const byDex = (a, b) => dexKey(a) - dexKey(b) || a.localeCompare(b, 'ko');
-const byNo = Object.fromEntries(Object.entries(meta.dex).map(([n, no]) => [no, n]));
+const byNo = Object.fromEntries(Object.entries(DEX).map(([n, no]) => [no, n]));
 
 // 검색창 자동완성 목록(#find-id)을 채우고, 중복 없이 도감번호순 이름 목록을 돌려준다
 function kiboList(id, names) {
@@ -102,7 +105,7 @@ function kiboList(id, names) {
 document.addEventListener('input', e => {
   const dl = e.target.list, q = e.target.value.trim();
   if (!dl) return;
-  const rank = o => (o.value.startsWith(q) || meta.dex[o.value]?.startsWith(q.toUpperCase()) ? 0 : 1);
+  const rank = o => (o.value.startsWith(q) || DEX[o.value]?.startsWith(q.toUpperCase()) ? 0 : 1);
   dl.replaceChildren(...[...dl.options].sort((a, b) => rank(a) - rank(b) || byDex(a.value, b.value)));
 });
 
@@ -134,18 +137,34 @@ const kiboHint = out => (out.innerHTML = '<div class="card muted">키보 이름�
 
 // ---- 키보 도감 ----
 const dl = $('#kibo-list');
-dl.innerHTML = [...meta.kibos].sort(byDex).map(n => `<option value="${esc(n)}" label="No.${esc(meta.dex[n] ?? '-')}">`).join('');
+dl.innerHTML = Object.keys(DEX).sort(byDex).map(n => `<option value="${esc(n)}" label="No.${esc(DEX[n])}${special[n]?.gloss ? ` ${esc(special[n].gloss)}` : ''}">`).join('');
+// 넥슨 자료에 없는 키보: 중국 서버 데이터로 아는 것만, 없는 건 없다고 적는다
+function specialCard(s) {
+  const row = (k, v) => `<tr><td>${k}</td><td class="wrap">${v}</td></tr>`;
+  const habitat = s.habitat.length ? s.habitat.map(h => `${esc(h.map)} (출현 지점 ${h.spots}곳)`).join(', ')
+    : s.catchable ? '<span class="muted">포획 가능으로 표시돼 있지만 출현 지점 데이터가 없습니다.</span>' : '<span class="muted">야생 포획 불가 — 서식지 데이터가 없습니다.</span>';
+  return `<div class="card"><h2 style="font-size:20px">${esc(s.name)} <span class="muted">No.${esc(s.no)}</span></h2>
+      <div>${s.elements.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}${s.special ? ' <span class="chip">특수 개체</span>' : ''}
+        ${s.koName ? '' : ` <span class="chip">중국 버전 이름</span> <span class="muted">뜻: ${esc(s.gloss)} · 한국 서버 이름은 미확인</span>`}</div>
+      <p class="muted">넥슨 확률 공개 자료에 없는 키보라 종족값·인자·종합 평가·하우징 점수 자료가 없습니다. 아래는 중국 서버 데이터를 옮긴 것입니다.</p></div>
+    <div class="card"><h2>정보 <span class="chip">중국 버전 번역</span></h2><table><tbody>
+      ${row('서식지', habitat)}${row('성장 단계', esc(s.stage))}${row('전투 역할', esc(s.role.join(', ')))}${row('하우징 작업', esc(s.works.join(', ')))}
+      ${row('탑승', s.ride.length ? esc(s.ride.join(', ')) : '탈 수 없음')}${row('설명', esc(s.desc))}</tbody></table>
+      ${meta.mount.some(m => m.name === s.name) ? '<p class="muted">넥슨 탈것 자료에 있는 키보입니다. 속도는 탈것 속도 탭에서 볼 수 있습니다.</p>' : ''}</div>`;
+}
 const WL = ['1', '2', '3', '4~7'];
 setup('dex', {
   sync() {},
   async run(v, out) {
-    const q = v.name.trim(), name = meta.kibos.includes(q) ? q : byNo[q.replace(/^no\.?\s*/i, '').toUpperCase()]; // 이름 또는 도감번호(1, No.1, 12A)
+    const q = v.name.trim(), no = q.replace(/^no\.?\s*/i, '').toUpperCase(), name = Object.hasOwn(DEX, q) ? q : byNo[no]; // 이름 또는 도감번호(1, No.1, 12A)
+    if (!name && meta.special.missing.includes(no)) { out.innerHTML = `<div class="card"><h2 style="font-size:20px">No.${esc(no)}</h2><p class="muted">이 번호의 키보는 넥슨 자료에도 중국 서버 데이터에도 없습니다(번호만 비어 있음).</p></div>`; return; }
+    if (special[name]) { out.innerHTML = specialCard(special[name]); return; }
     if (!name) { out.innerHTML = q ? '<div class="card muted">목록에서 키보를 고르거나 도감번호를 입력해 주세요.</div>' : ''; return; }
     const k = await call('kibo', { name }, out);
     if (!k) return;
     const list = xs => (xs.length ? xs.map(esc).join(', ') : '<span class="muted">없음</span>');
     const housingRows = Object.entries(k.housing).flatMap(([route, h]) => h.works.map(w => [`${route}${h.region ? ` <span class="muted">(${esc(h.region)} · ${esc(h.group)})</span>` : ''}`, esc(w.work), ...w.ranges.map(r => `${r[0]}~${r[1]}`)]));
-    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${esc(k.name)} <span class="muted">${meta.dex[k.name] ? `No.${esc(meta.dex[k.name])}` : ''}</span></h2>
+    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${esc(k.name)} <span class="muted">${DEX[k.name] ? `No.${esc(DEX[k.name])}` : ''}</span></h2>
         <div>${k.elements.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}
         ${k.shiny ? `<span class="muted"> · 반짝 개체: 포획 ${k.shiny.capture ? '가능' : '없음'}, 부화 ${k.shiny.hatch ? '가능' : '없음'}</span>` : ''}</div></div>
       <div class="grid2">
