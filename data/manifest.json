@@ -1,0 +1,29 @@
+{
+  "generatedAt": "2026-11-27T22:01:14.817Z",
+  "sources": {
+    "stat-detail": {
+      "file": "키보상세능력치확률261126.xlsx",
+      "bytes": 5739712
+    },
+    "stat-overall": {
+      "file": "키보종합능력치확률261126.xlsx",
+      "bytes": 320354
+    },
+    "factor": {
+      "file": "키보인자부여확률261126.xlsx",
+      "bytes": 1052700
+    },
+    "factor-official": {
+      "file": "인자획득확률.html",
+      "bytes": 42883
+    },
+    "mount": {
+      "file": "탈것.html",
+      "bytes": 4373
+    },
+    "housing": {
+      "file": "하우징작업능력치확률.html",
+      "bytes": 70822
+    }
+  }
+}

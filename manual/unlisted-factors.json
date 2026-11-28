@@ -1,0 +1,151 @@
+{
+  "_note": "넥슨 확률 공개 자료(261126)에 없는 인자 — 인게임 확인값을 직접 입력한다. 획득 경로 미확인(변이 안 한 키보에서도 발견됨). 추가 인자 후보로 취급(선천 아님: 단순 자기 능력치 효과, 변이 후보에 회색 인자와 함께 등장). effect가 null이면 아직 모름. mutationUnlockTier = 변이 후보로 처음 보인 난이도(새싹 골짜기 기준). attr: 적용 속성(0 = 모든 속성 공통) — 미확인이라 0으로 가정, 확인되면 넥슨 인자 데이터의 속성 번호로 바꾼다.",
+  "tiers": [
+    {
+      "name": "태초의 별",
+      "levels": "1~50"
+    },
+    {
+      "name": "별의 샘물",
+      "levels": "35~70"
+    },
+    {
+      "name": "도약의 별빛",
+      "levels": "50~80"
+    }
+  ],
+  "disabledFromTier": {
+    "별의 샘물": [
+      "회색 1",
+      "회색 2"
+    ]
+  },
+  "factors": [
+    {
+      "name": "실천자",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "실천자",
+      "grade": "우수(보라)",
+      "effect": "키보 자신의 방어력 +7.5%",
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "실천자",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신의 방어력 +10%",
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "두근두근",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "두근두근",
+      "grade": "우수(보라)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "두근두근",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신의 에너지 회복 속도 +16.8% (해당 인자 효과는 키보 대전에 적용되지 않음)",
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "투사",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "투사",
+      "grade": "우수(보라)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "투사",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신의 공격력 +14.3%",
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "굳건",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "굳건",
+      "grade": "우수(보라)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "굳건",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신의 공격력 +8%, HP +2%",
+      "attr": 0,
+      "mutationUnlockTier": "별의 샘물"
+    },
+    {
+      "name": "대담",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    },
+    {
+      "name": "대담",
+      "grade": "우수(보라)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    },
+    {
+      "name": "대담",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신이 입히는 치명타 피해 +30%",
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    },
+    {
+      "name": "유순",
+      "grade": "일반(파랑)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    },
+    {
+      "name": "유순",
+      "grade": "우수(보라)",
+      "effect": null,
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    },
+    {
+      "name": "유순",
+      "grade": "희귀(금색)",
+      "effect": "키보 자신의 초월 치명타율 +10%",
+      "attr": 0,
+      "mutationUnlockTier": "도약의 별빛"
+    }
+  ]
+}

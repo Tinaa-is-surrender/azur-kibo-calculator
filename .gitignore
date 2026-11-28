@@ -1,0 +1,10 @@
+node_modules/
+# 넥슨 원본(xlsx·저장한 확률 공개 페이지)과 변환 스크립트 — 이 PC에서만 변환하고 결과(data/)만 올린다
+/*.xlsx
+/*.html
+*_files/
+scripts/
+# 로컬 작업 메모
+HANDOFF.md
+DEPLOY.md
+기획메모.md

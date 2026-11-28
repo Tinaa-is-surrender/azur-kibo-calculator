@@ -1,0 +1,19 @@
+{
+  "name": "azur-promilia-kibo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "아주르 프로밀리아 키보 비공식 정보·계산기",
+  "scripts": {
+    "build": "node scripts/convert.js",
+    "convert": "node scripts/convert.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
