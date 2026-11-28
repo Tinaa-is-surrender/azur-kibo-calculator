@@ -109,3 +109,8 @@ test('키보 보너스(extra)는 잠재력 배율 없이 그대로 더한다', (
   assert.ok(simulateKibo({ ...base, extra: { HP: NaN } }).error);
   assert.ok(simulateKibo({ ...base, extra: { 치명타율: 5 } }).error);
 });
+
+test('시뮬레이터: 인자 300자 초과는 오류', async () => {
+  const { handlers } = await import('../lib/api.js');
+  assert.ok(handlers.simulate({ kibo: '게일 울프', level: '1', factors: 'a'.repeat(301) }).error);
+});

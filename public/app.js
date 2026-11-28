@@ -344,7 +344,7 @@ setup('factor', {
       <div class="card"><h2>선천 인자 (1개)</h2><table><thead><tr><th>인자</th><th>등급</th><th>효과</th><th>확률</th></tr></thead><tbody>
         ${r.innate.map(x => `<tr><td>${esc(x.name)}</td><td>${chip(x.grade)}</td><td>${esc(x.effect)}</td><td class="num">${pct(x.probability)}</td></tr>`).join('')}</tbody></table></div>
       ${off ? `<div class="card"><h2>추가 인자 개수</h2><p class="muted">선천 인자 1개를 제외한 개수. 획득 시 추가 인자는 최대 3개(선천 포함 최대 4개)입니다.${off.extraCount['4 개'] ? ' 이 알은 추가 인자 4개가 확정입니다.' : ''}</p>
-        ${hbars(Object.entries(off.extraCount).filter(([k, p]) => !k.startsWith('5') && (p || !k.startsWith('4'))).map(([k, p]) => ({ label: esc(k), value: p, tip: `${k}: ${pct(p)}` })))}</div>` : ''}
+        ${hbars(Object.entries(off.extraCount).filter(([k, p]) => !k.startsWith('5') && (p || !k.startsWith('4'))).map(([k, p]) => ({ label: esc(k), value: p, tip: `${k}: ${pct(p)}` })))}</div>` : `<div class="card"><h2>추가 인자 개수</h2><p class="muted">넥슨 공식 표에 이 조건이 없어 추가 인자 개수 확률을 표시할 수 없습니다.</p></div>`}
     </div>
     <div class="card"><h2>추가 인자 — ${v.shiny ? esc(v.slot) : '슬롯 1개'}의 인자별 확률</h2>
       <p class="muted">등급 확률은 넥슨 공식값입니다. 인자별 확률은 같은 등급 후보끼리 균등 분배한 값입니다.${v.shiny && v.slot === '반짝 확정 슬롯' ? '' : ' 이미 가진 인자는 실제 추첨에서 제외됩니다(표시값은 첫 추첨 1회 기준).'}

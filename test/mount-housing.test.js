@@ -63,3 +63,8 @@ test('순위: 탈것은 이동 방식별 속도 범위·평균, 하우징은 월
   assert.ok(h.length > 0 && h.every(r => r.min <= r.mean && r.mean <= r.max));
   assert.ok(housingRanking({ worldLevel: 0 }).error);
 });
+
+test('탈것: 없는 이동 방식·숫자 아닌 속도는 오류', () => {
+  assert.ok(mountSpeed({ kibo: '엘리뇽', mode: '수영' }).error);
+  assert.ok(mountSpeed({ kibo: '엘리뇽', atLeast: NaN }).error);
+});

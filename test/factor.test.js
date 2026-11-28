@@ -75,3 +75,7 @@ test('획득 시 추가 인자는 최대 4개 (공식 표의 5~8개 열은 모�
   const sec = load('factor-official').sections.find(s => s.title === '추가 인자 개수 확률');
   assert.ok(sec.rows.slice(1).every(r => parseFloat(r[8]) === 0));
 });
+
+test('포획 레벨은 1~100', () => {
+  assert.match(factorChances({ route: '키보 포획', category: '일반 키보', level: 101, kibo: '게일 울프' }).error, /1~100/);
+});
