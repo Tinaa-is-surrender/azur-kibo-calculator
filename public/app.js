@@ -370,7 +370,7 @@ setup('mount', {
     const extra = `<div class="card"><h2>${esc(k.mode)} 속도 범위 (단계별)</h2>
       ${table(['적용', '증가율', '최저 ~ 최고'], k.levels.map(l => [esc(l.label), `+${l.bonus}%`, k.fixed ? `${l.speed[0]}` : `${l.speed[0]} ~ ${l.speed[1]}`]), true)}
       <p class="muted">증가율은 모두 더해서 곱한다고 가정(합연산)했습니다.</p>
-      ${k.skill ? `<h2>탈것 스킬 · ${esc(k.skill.skill)}</h2><p>${esc(k.skill.desc)}</p><p class="muted">중국 서버 데이터(${esc(k.skill.cn)})를 옮긴 것으로, 한국 서버 스킬 이름·수치와 다를 수 있습니다.${k.skill.pct ? ` 속도 계산에는 최대 효과 +${k.skill.pct}%를 씁니다.` : ''}</p>` : '<p class="muted">이 키보의 탈것 스킬 자료가 없습니다.</p>'}</div>`;
+      ${k.skill ? `<h2>탈것 스킬 · ${esc(k.skill.skill)} <span class="chip">중국 버전 번역</span></h2><p>${esc(k.skill.desc)}</p><p class="muted">중국 버전(${esc(k.skill.cn)}) 데이터를 번역한 내용입니다. 스킬 이름은 중국어 원문이며, 한국 서버에서는 이름·설명·수치가 다를 수 있습니다.${k.skill.pct ? ` 속도 계산에는 최대 효과 +${k.skill.pct}%를 씁니다.` : ''}</p>` : '<p class="muted">이 키보의 탈것 스킬 자료가 없습니다.</p>'}</div>`;
     if (k.fixed) { out.innerHTML = `<div class="card"><h2>${esc(k.name)}</h2><div class="hero">${k.displayed}</div><p class="muted">속도 고정 개체 — 보정 없이 기본 속도(승마술·탈것 스킬 선택 시 그 증가율만)가 적용됩니다.</p></div>` + extra; return; }
     const at = v.atLeast !== '' && k.probabilityAtLeast !== undefined
       ? `<div class="card"><div class="muted">${esc(k.mode)} 속도 ${esc(v.atLeast)} 이상</div><div class="hero">${pct(k.probabilityAtLeast)}</div>${k.probabilityAtLeast > 0 ? `<div class="muted">평균 ${Math.ceil(1 / k.probabilityAtLeast).toLocaleString()}마리에 1번</div>` : ''}</div>` : '';
