@@ -244,7 +244,7 @@ const WONMAEK = [['1단계 1/2', W1], ['1단계 2/2', W1], ['2단계 1/3', W2], 
   // 잠재력 옆에 배율 표시(넥슨 '능력치 기준' 시트). 치명타율만 배율이 아니라 더하는 값
   const MULT = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.65], CRIT = [0, 0.5, 1, 2, 4, 8, 12, 14, 18.2];
   f.querySelector('.grades').innerHTML = SIM_ORDER.map(s => `<label>${s} <select name="grade-${s}">${POT.map((g, i) => `<option value="${g}"${g === 'C' ? ' selected' : ''}>${g} ${s === '치명타율' ? `+${CRIT[i]}%p` : `×${MULT[i]}`}</option>`).join('')}</select></label>`).join('');
-  f.querySelector('.factors').innerHTML = ['선천', '추가 1', '추가 2', '추가 3', '추가 4', '추가 5'].map((t, i) => `<label>${t} <select name="factor${i}"></select></label>`).join('');
+  f.querySelector('.factors').innerHTML = ['선천', ...[1, 2, 3, 4, 5, 6, 7].map(n => `추가 ${n}`)].map((t, i) => `<label>${t} <select name="factor${i}"></select></label>`).join('');
   f.querySelector('.bonus').innerHTML = BONUS.map(([t, k, ss]) => ss.map(s => `<label>${t} ${s} <input name="${k}-${s}" type="number" min="0" placeholder="0"></label>`).join('')).join('<div class="break"></div>')
     + '<div class="break"></div>' +`<label>원맥 강화 <select name="wonmaek"><option value="0">(안 함)</option>${WONMAEK.map(([n, b], i) => `<option value="${i + 1}">${n} (${wmText(b)})까지</option>`).join('')}</select></label>`
     + '<div class="break"></div><button type="button" class="btn" id="sim-save">이 키보 저장</button>';
@@ -263,12 +263,12 @@ setup('sim', {
     const can = d => d.kibos === null || d.kibos.includes(kibo);
     fillFactors(f.factor0, factorDict.filter(d => d.type === '선천' && can(d)));
     const extra = factorDict.filter(d => d.type !== '선천' && can(d));
-    for (let i = 1; i <= 5; i++) fillFactors(f['factor' + i], extra);
+    for (let i = 1; i <= 7; i++) fillFactors(f['factor' + i], extra);
   },
   async run(v, out) {
     if (!meta.kibos.includes(v.kibo)) return kiboHint(out);
     const grades = meta.detail.stats.slice(0, 6).map(s => v['grade-' + s]).join(',');
-    const factors = [0, 1, 2, 3, 4, 5].map(i => v['factor' + i]).filter(Boolean).join('|');
+    const factors = [0, 1, 2, 3, 4, 5, 6, 7].map(i => v['factor' + i]).filter(Boolean).join('|');
     const wm = WONMAEK.slice(0, Number(v.wonmaek) || 0);
     const dexAdd = s => BONUS.reduce((t, [, k]) => t + (Number(v[`${k}-${s}`]) || 0), 0) + wm.reduce((t, [, b]) => t + (b[s] ?? 0), 0);
     const extra = ['공격력', '방어력', 'HP', '초월 강도', '강인성 파괴치'].map(dexAdd).join(','); // 서버 EXTRA_STATS 순서
@@ -368,7 +368,7 @@ setup('factor', {
     out.innerHTML = `<div class="grid2">
       <div class="card"><h2>선천 인자 (1개)</h2><table><thead><tr><th>인자</th><th>등급</th><th>효과</th><th>확률</th></tr></thead><tbody>
         ${r.innate.map(x => `<tr><td>${esc(x.name)}</td><td>${chip(x.grade)}</td><td>${esc(x.effect)}</td><td class="num">${pct(x.probability)}</td></tr>`).join('')}</tbody></table></div>
-      ${off ? `<div class="card"><h2>추가 인자 개수</h2><p class="muted">선천 인자 1개를 제외한 개수. 획득 시 추가 인자는 최대 3개(선천 포함 최대 4개)입니다.${off.extraCount['4 개'] ? ' 이 알은 추가 인자 4개가 확정입니다.' : ''}</p>
+      ${off ? `<div class="card"><h2>추가 인자 개수</h2>
         ${hbars(Object.entries(off.extraCount).filter(([k, p]) => !k.startsWith('5') && (p || !k.startsWith('4'))).map(([k, p]) => ({ label: esc(k), value: p, tip: `${k}: ${pct(p)}` })))}</div>` : `<div class="card"><h2>추가 인자 개수</h2><p class="muted">넥슨 공식 표에 이 조건이 없어 추가 인자 개수 확률을 표시할 수 없습니다.</p></div>`}
     </div>
     <div class="card"><h2>추가 인자 — ${v.shiny ? esc(v.slot) : '슬롯 1개'}의 인자별 확률</h2>
@@ -530,6 +530,7 @@ new MutationObserver(() => document.querySelectorAll('table').forEach(t => {
     history.replaceState(null, '', '#sim'); openTab('sim');
     f.kibo.value = it.v.kibo;
     f.kibo.dispatchEvent(new Event('change', { bubbles: true }));
+    for (let i = 0; i < 8; i++) f.elements['factor' + i].value = ''; // 6칸 시절 저장분은 추가 6·7 칸 값이 없다
     for (const [k, x] of Object.entries(it.v)) if (k !== 'kibo' && f.elements[k]) f.elements[k].value = x;
     f.level.dispatchEvent(new Event('change', { bubbles: true }));
   });

@@ -5,6 +5,7 @@ import { factorList } from '../lib/factor.js';
 import { statDetail, statNames } from '../lib/stat-detail.js';
 import { factorChances } from '../lib/factor.js';
 import { load } from '../lib/data.js';
+import { factorDictionary } from '../lib/factor-dex.js';
 
 test('효과 문구 해석: 항상 적용되는 자기 능력치만', () => {
   assert.deepEqual(parseEffect('키보 자신의 공격력 +3.6%, 방어력 +2.5%').stats, { 공격력: { ratio: 360, flat: 0 }, 방어력: { ratio: 250, flat: 0 } });
@@ -113,4 +114,11 @@ test('키보 보너스(extra)는 잠재력 배율 없이 그대로 더한다', (
 test('시뮬레이터: 인자 300자 초과는 오류', async () => {
   const { handlers } = await import('../lib/api.js');
   assert.ok(handlers.simulate({ kibo: '게일 울프', level: '1', factors: 'a'.repeat(301) }).error);
+});
+
+test('인자는 8개까지 넣을 수 있고 9개부터 오류', () => {
+  const g = Object.fromEntries(statNames().slice(0, 6).map(s => [s, 'C']));
+  const names = factorDictionary().filter(d => d.type !== '선천' && d.kibos === null).map(d => d.name);
+  assert.ok(!simulateKibo({ kibo: '가돌리', level: 1, grades: g, factors: names.slice(0, 8) }).error);
+  assert.match(simulateKibo({ kibo: '가돌리', level: 1, grades: g, factors: names.slice(0, 9) }).error, /최대 8개/);
 });
