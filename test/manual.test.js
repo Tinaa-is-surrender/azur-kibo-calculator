@@ -29,3 +29,26 @@ test('키보 그림: 도감의 모든 번호에 파일이 있다', async () => {
   for (const no of [...Object.values(load('kibo-dex', 'manual').numbers), ...load('kibo-special', 'manual').kibos.map(k => k.no)])
     assert.ok(existsSync(new URL(`../public/sprites/${no}.webp`, import.meta.url)), no);
 });
+
+test('스킬: 도감 번호와 맞고, 빈자리 {n}이 모든 레벨 값으로 채워지며, 중국어가 남아 있지 않다', () => {
+  const skills = load('kibo-skills', 'manual').kibos;
+  const nos = [...Object.values(load('kibo-dex', 'manual').numbers), ...load('kibo-special', 'manual').kibos.map(k => k.no)];
+  assert.deepEqual(Object.keys(skills).sort(), nos.sort());
+  let n = 0;
+  for (const [no, k] of Object.entries(skills)) for (const s of k.skills) {
+    const holes = new Set([...s.text.matchAll(/\{(\d+)\}/g)].map(x => Number(x[1])));
+    assert.ok(!/[\u4e00-\u9fff]|#|@/.test(s.text + (s.name ?? '')), `${no} ${s.text}`);
+    for (const row of s.v ?? []) { assert.equal(row.length, holes.size, no); assert.ok(row.every(Number.isFinite)); }
+    assert.ok(holes.size === 0 || s.v, no);
+    for (const c of s.scales ?? []) assert.ok(['초월 강도', '공격력', '방어력', 'HP', '치명타율'].includes(c.stat) && c.reach > 0 && c.cap.every((x, i) => x > c.base[i]), no);
+    if (s.kind !== '고유 패시브') assert.ok(s.cd > 0, no);
+    n++;
+  }
+  assert.ok(n > 900);
+  // 상한에 닿는 능력치(전투 설정 식과 대조)
+  const REACH = { '초월 강도': 1500, 공격력: 2600, 방어력: 800, HP: 35000, 치명타율: 70 };
+  for (const k of Object.values(skills)) for (const s of k.skills) for (const c of s.scales ?? []) assert.equal(c.reach, REACH[c.stat]);
+  // 팬텀플라이 특수 스킬 Lv5: 기본 2.7%, 최대 27%, 초월 강도 1500에서 도달(사용자 확인), 쿨타임 24초
+  const f = skills['171'].skills[0], c = f.scales[0];
+  assert.deepEqual([c.stat, c.reach, c.base[4], c.cap[4], f.cd], ['초월 강도', 1500, 2.7, 27, 24]);
+});

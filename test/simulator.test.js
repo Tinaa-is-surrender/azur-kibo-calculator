@@ -155,3 +155,59 @@ test('인자 칸 규칙: 반짝은 1개, 추가 1에만. 있던 인자는 가장
   const two = factorDictionary().filter(d => d.type === '반짝' && d.kibos.includes('파이어킹')).slice(0, 2).map(d => d.name);
   assert.match(simulateKibo({ kibo: '파이어킹', level: 1, grades: g, factors: two }).error, /반짝 인자는 1개/);
 });
+
+test("'기발한 생각'의 공격력 +11%는 항상 적용되고, 뒤의 조건부 효과만 따로 남는다", () => {
+  const g = Object.fromEntries(statNames().slice(0, 6).map(s => [s, 'A']));
+  const r = simulateKibo({ kibo: '팬텀플라이', level: 100, grades: g, factors: ['기발한 생각'] });
+  assert.equal(r.stats.find(s => s.stat === '공격력').ratio, 1100);
+  assert.match(r.effects[0].conditional, /쿨타임 즉시 초기화/);
+});
+
+test('고급 기능: 초월 강도는 일반 피해에 안 들어가고 초월 피해를 주는 키보의 초월 피해에만 들어간다', async () => {
+  const { damageIndex, alwaysOn, overElement, defenseRateOf, enemyDefense } = await import('../lib/damage.js');
+  const skills = load('kibo-skills', 'manual').kibos, dex = load('kibo-dex', 'manual').numbers, of = n => skills[dex[n]].skills;
+  const g = Object.fromEntries(statNames().slice(0, 6).map(s => [s, 'A']));
+  const sim = (kibo, ...factors) => simulateKibo({ kibo, level: 100, grades: g, factors });
+  const d = (kibo, o, ...f) => damageIndex(sim(kibo, ...f), { element: skills[dex[kibo]].element, ...o });
+  // 초월 피해를 주는 키보는 14종
+  const overs = Object.keys(dex).filter(n => overElement(of(n)));
+  assert.equal(overs.length, 14);
+  assert.equal(overElement(of('팬텀플라이')), null);
+  assert.equal(d('팬텀플라이', {}, '집념·희귀').normal, d('팬텀플라이', {}).normal);
+  assert.equal(d('팬텀플라이', {}).over, null);
+  const o = { over: overElement(of('스타냥')) };
+  assert.equal(o.over, '빛');
+  assert.ok(d('스타냥', o, '집념·희귀').over > d('스타냥', o).over);
+  assert.equal(d('스타냥', o, '민첩·희귀').over, d('스타냥', o).over); // 초월 피해는 일반 치명타를 쓰지 않는다
+  assert.ok(Math.abs(d('스타냥', o, '유순·희귀').over / d('스타냥', o).over - 1.1) < 1e-9);
+  // 방어 관통·방어율
+  assert.ok(Math.abs(d('팬텀플라이', { defense: 0.5 }, '치밀').normal / d('팬텀플라이', { defense: 0.5 }).normal - 2 / 1.79) < 1e-9);
+  const { monsters, list } = load('enemies', 'manual');
+  assert.ok(list.length && list.every(e => monsters[e.monster].coef > 0 && e.level > 0));
+  assert.equal(enemyDefense(monsters['크리샤 (보스)'].coef, 85), 1063);
+  assert.equal(enemyDefense(monsters['골든 아루비 (보스)'].coef, 90), 950);
+  assert.equal(enemyDefense(monsters['아마르티아 (보스)'].coef, 100), 1250);
+  assert.ok(Object.entries(monsters).every(([n, { coef: c, at }]) => at && c > 0.3 && c < 1.5 && / \((보스|정예|일반)/.test(n) && !/[\u4e00-\u9fff]/.test(n)));
+  assert.equal((defenseRateOf(1063, 64) * 100).toFixed(1), '56.5');
+  // 항상 적용되는 고유 패시브
+  assert.deepEqual(alwaysOn(of('어둠 파수꾼')), [{ name: '방어 관통', value: 12 }, ...alwaysOn(of('어둠 파수꾼')).slice(1)]);
+  assert.deepEqual(alwaysOn([{ kind: '고유 패시브', text: '자신 치명타율 +5.5%, 아머 파괴 효율 +13%' }]), [{ name: '치명타율', value: 5.5 }]);
+  assert.deepEqual(alwaysOn([{ kind: '고유 패시브', text: '전투 진입 후, 방어 관통 +40%, 16초 지속' }, { kind: '고유 패시브', text: '자신 등장 시, 공격력·아머 파괴 효율 +14%, 16초 지속' }]), []);
+  const el = [{ name: '모든 속성 피해', value: 14 }];
+  assert.ok(Math.abs(d('파이어킹', { passive: el }, '열정·희귀').normal / d('파이어킹', { passive: el }).normal - 1.34 / 1.14) < 1e-9);
+  // 입히는 피해 +25%(낙천주의)는 따로 곱한다
+  const r = sim('파이어킹');
+  assert.ok(Math.abs(damageIndex({ ...r, others: [{ name: '입히는 피해', unit: '%', value: 25 }] }, { element: '불' }).normal / damageIndex(r, { element: '불' }).normal - 1.25) < 1e-9);
+});
+
+test('버프 수치: 팬텀플라이 초월 강도 1472 → 26.5%, 1500에서 27%로 멈춘다', async () => {
+  const { scaleNow, healNow } = await import('../lib/buffs.js');
+  const c = load('kibo-skills', 'manual').kibos['171'].skills[0].scales[0];
+  const at = (x, lv = 5) => scaleNow(c, lv, { '초월 강도': { value: x } });
+  assert.equal(c.what, '바람 속성 장착 캐릭터 초월 강도');
+  assert.equal(at(1472).value.toFixed(1), '26.5');
+  assert.deepEqual([at(1500).value, at(2000).value, at(2000).left, at(1472).left], [27, 27, -500, 28]);
+  assert.equal(at(1500, 1).value, 13.5);
+  assert.equal(scaleNow(c, 5, { '초월 강도': { value: 100, final: 1500 } }).value, 27);
+  assert.equal(healNow({ stat: 'HP', pct: [3.4, 6.8] }, 2, { HP: { value: 10000 } }), 680);
+});

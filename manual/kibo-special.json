@@ -1,5 +1,5 @@
 {
- "_note": "넥슨 자료(능력치 표)에 없는 키보 — 중국 서버 공개 빌드(CN_PC_3217420) 도감을 promilia.wiki에서 가져와 옮김(2026-11-29). 대부분 이야기 인물의 별의 동료인 특수 개체. koName=false면 한국 이름 미확인(중국 이름 + 뜻풀이). 설명은 중국 버전 요약 번역. habitat는 출현 맵별 출현 지점 수(PC·모바일 중 큰 값). missing은 중국 자료에도 번호만 비어 있는 도감번호.",
+ "_note": "넥슨 자료(능력치 표)에 없는 키보 — 중국 서버 공개 빌드(CN_PC_3217420) 도감을 promilia.wiki에서 가져와 옮김(2026-11-29). 대부분 이야기 인물의 별의 동료인 특수 개체. 한국 이름은 promi.gg 키보 도감 기준(2026-12-02). 설명은 중국 버전 요약 번역. habitat는 출현 맵별 출현 지점 수(PC·모바일 중 큰 값). missing은 중국 자료에도 번호만 비어 있는 도감번호.",
  "source": {
   "name": "promilia.wiki (중국 서버 데이터)",
   "url": "https://promilia.wiki/pet"
@@ -12,9 +12,9 @@
   {
    "no": "11A",
    "id": "500748",
-   "name": "糖啾啾",
+   "name": "탕츄",
    "cn": "糖啾啾",
-   "koName": false,
+   "koName": true,
    "gloss": "사탕 짹짹이",
    "special": true,
    "elements": [
@@ -36,9 +36,9 @@
   {
    "no": "49A",
    "id": "500747",
-   "name": "小火球",
+   "name": "콩콩이",
    "cn": "小火球",
-   "koName": false,
+   "koName": true,
    "gloss": "작은 불덩이",
    "special": true,
    "elements": [
@@ -55,7 +55,7 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "米蒂와 함께 자란 불티새. 米蒂가 괴로워하면 날갯짓으로 불꽃을 튀겨 기운을 북돋우고, 다가오는 이를 위협해 지킨다."
+   "desc": "미티와 함께 자란 불티새. 미티가 괴로워하면 날갯짓으로 불꽃을 튀겨 기운을 북돋우고, 다가오는 이를 위협해 지킨다."
   },
   {
    "no": "54A",
@@ -87,9 +87,9 @@
   {
    "no": "57A",
    "id": "500754",
-   "name": "木钉",
+   "name": "나뭉",
    "cn": "木钉",
-   "koName": false,
+   "koName": true,
    "gloss": "나무못",
    "special": true,
    "elements": [
@@ -107,7 +107,7 @@
    "catchable": false,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "온순하고 느긋하지만, 별의 동료 卡塔露가 위험하면 사납고 재빨라진다."
+   "desc": "온순하고 느긋하지만, 별의 동료 카타루가 위험하면 사납고 재빨라진다."
   },
   {
    "no": "61A",
@@ -131,14 +131,14 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "사슴 무리에서 아주 드문 특별한 개체. 지나간 자리에 싹이 트고 꽃이 피어 숲의 수호신처럼 따른다. 米砂의 곁을 스스로 지킨다."
+   "desc": "사슴 무리에서 아주 드문 특별한 개체. 지나간 자리에 싹이 트고 꽃이 피어 숲의 수호신처럼 따른다. 멧사의 곁을 스스로 지킨다."
   },
   {
    "no": "70",
    "id": "500096",
-   "name": "雾球蛙",
+   "name": "스모그개굴",
    "cn": "雾球蛙",
-   "koName": false,
+   "koName": true,
    "gloss": "안개구슬 개구리",
    "special": false,
    "elements": [
@@ -194,14 +194,14 @@
    "catchable": false,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "夏露露 마을에서 사냥꾼 忒拉拉와 함께 자란 늠름한 프로스트 울프. 용감하고 믿음직하다."
+   "desc": "샤루루 마을에서 사냥꾼 테라라와 함께 자란 늠름한 프로스트 울프. 용감하고 믿음직하다."
   },
   {
    "no": "83B",
    "id": "500356",
-   "name": "乌尔·狼神降临",
+   "name": "우르·늑대신 강림",
    "cn": "乌尔·狼神降临",
-   "koName": false,
+   "koName": true,
    "gloss": "우르·늑대신 강림",
    "special": true,
    "elements": [
@@ -223,9 +223,9 @@
   {
    "no": "116A",
    "id": "500753",
-   "name": "流光烬灭星喵",
+   "name": "다크노바 스타냥",
    "cn": "流光烬灭星喵",
-   "koName": false,
+   "koName": true,
    "gloss": "유광신멸 별냥",
    "special": true,
    "elements": [
@@ -243,14 +243,14 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "红宝石와 함께 자란 루나냥 계열 개체. 별빛을 흡수하는 효율이 높아 일할 때 빛을 비춰 준다."
+   "desc": "루비와 함께 자란 루나냥 계열 개체. 별빛을 흡수하는 효율이 높아 일할 때 빛을 비춰 준다."
   },
   {
    "no": "122A",
    "id": "500750",
-   "name": "大白大黑",
+   "name": "대흑대백",
    "cn": "大白大黑",
-   "koName": false,
+   "koName": true,
    "gloss": "대백대흑",
    "special": true,
    "elements": [
@@ -268,7 +268,7 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "소흑소백 중 강한 개체로 몸집과 공격력이 크지만 얼굴이 무섭지 않다. 兰香子가 몰라보면 오래 삐친다."
+   "desc": "소흑소백 중 강한 개체로 몸집과 공격력이 크지만 얼굴이 무섭지 않다. 난향자가 몰라보면 오래 삐친다."
   },
   {
    "no": "127A",
@@ -294,14 +294,14 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "플리스 교외 농장 출신. 요양원에서 艾妮丝를 도와 환자를 돌보는 믿음직한 별의 동료."
+   "desc": "플리스 교외 농장 출신. 요양원에서 애니스를 도와 환자를 돌보는 믿음직한 별의 동료."
   },
   {
    "no": "145A",
    "id": "500091",
-   "name": "拱拱",
+   "name": "꿈틀이",
    "cn": "拱拱",
-   "koName": false,
+   "koName": true,
    "gloss": "공공",
    "special": true,
    "elements": [
@@ -319,7 +319,7 @@
    "catchable": false,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "흙 파기를 좋아해 诺诺가 붙여 준 이름. 튼튼해 탐험에 좋은 동료지만, 다른 모카돈과 달리 자라지 않고 유년기 모습 그대로다."
+   "desc": "흙 파기를 좋아해 노노가 붙여 준 이름. 튼튼해 탐험에 좋은 동료지만, 다른 모카돈과 달리 자라지 않고 유년기 모습 그대로다."
   },
   {
    "no": "165A",
@@ -346,14 +346,14 @@
    "catchable": false,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "천마 기사단에서 혈통이 가장 순수하고 자존심 센 젊은 천마. 夏儿와 짝이 된 뒤 힘을 지키는 데 쓴다."
+   "desc": "천마 기사단에서 혈통이 가장 순수하고 자존심 센 젊은 천마. 샬레와 짝이 된 뒤 힘을 지키는 데 쓴다."
   },
   {
    "no": "166A",
    "id": "500490",
-   "name": "阿兹莱霆",
+   "name": "아즈라이트닝",
    "cn": "阿兹莱霆",
-   "koName": false,
+   "koName": true,
    "gloss": "아즈라이팅",
    "special": true,
    "elements": [
@@ -376,9 +376,9 @@
   {
    "no": "184A",
    "id": "500544",
-   "name": "雪绒花",
+   "name": "하이디",
    "cn": "雪绒花",
-   "koName": false,
+   "koName": true,
    "gloss": "에델바이스",
    "special": true,
    "elements": [
@@ -396,14 +396,14 @@
    "catchable": true,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "莉莉가 곤경에 처했을 때 눈송이처럼 찾아온 개체. 호기심 많고 어려도 莉莉를 지키려 한다."
+   "desc": "릴리가 곤경에 처했을 때 눈송이처럼 찾아온 개체. 호기심 많고 어려도 릴리를 지키려 한다."
   },
   {
    "no": "200A",
    "id": "500755",
-   "name": "丝绒",
+   "name": "벨벳",
    "cn": "丝绒",
-   "koName": false,
+   "koName": true,
    "gloss": "벨벳",
    "special": true,
    "elements": [
@@ -422,7 +422,7 @@
    "catchable": false,
    "habitat": [],
    "evolvesFrom": [],
-   "desc": "활발해 주변에 행운을 준다. 머리 리본과 목 방울은 枫糖가 직접 달아 준 것."
+   "desc": "활발해 주변에 행운을 준다. 머리 리본과 목 방울은 메이플이 직접 달아 준 것."
   }
  ]
 }

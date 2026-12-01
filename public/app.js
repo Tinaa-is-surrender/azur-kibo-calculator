@@ -1,6 +1,8 @@
 // 화면: 탭별 폼 → 계산(lib, 브라우저에서 실행) → 결과 렌더링. 외부 라이브러리 없음. GitHub Pages 같은 정적 호스팅용.
 import { handlers, DATA_FILES } from './lib/api.js';
 import { preload } from './lib/data.js';
+import { perLevel, scaleNow, healNow } from './lib/buffs.js';
+import { damageIndex, defenseRateOf, enemyDefense, alwaysOn, overElement } from './lib/damage.js';
 import { putFactor, swapFactor, tidyFactors } from './lib/factor-slots.js';
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -158,6 +160,46 @@ function kiboPicker(id, groupsByRoute) {
 }
 const kiboHint = out => (out.innerHTML = '<div class="card muted">키보 이름을 입력하고 목록에서 골라 주세요.</div>');
 
+// ---- 스킬(도감·시뮬레이터 공통) ----
+const SKILL_MAX = 5;
+const skillText = (s, lv) => esc(s.text).replace(/\{(\d+)\}/g, (_, i) => `<b>${perLevel(s.v, lv)[i]}</b>`).replace(/\. /g, '.<br>');
+const statText = (stat, x) => (stat === '치명타율' ? `${+(x / 100).toFixed(2)}%` : Math.round(x).toLocaleString());
+// 도감: 비례 효과가 최대가 되는 능력치
+const scaleText = (c, lv) => `<div class="scale">최대 ${perLevel(c.cap, lv)}% · ${c.stat} ${statText(c.stat, c.reach * (c.stat === '치명타율' ? 100 : 1))}에서 도달</div>`;
+// 시뮬레이터: 지금 능력치로 주는 버프와 회복·보호막
+function buffCard(name, lv, stats) {
+  const rows = (meta.skills[DEX[name]]?.skills ?? []).flatMap(s => {
+    const tag = `<span class="chip plain">${s.kind}</span>${s.cd ? ` <span class="chip plain">쿨타임 ${s.cd}초</span>` : ''}`;
+    return [
+      ...(s.scales ?? []).map(c => {
+        const n = scaleNow(c, lv, stats);
+        return `<div class="buff"><div>${esc(c.what)} <b>${c.sign}${+n.value.toFixed(1)}%</b> <span class="muted">(최대 ${n.cap}%${c.stack ? ` · ${c.stack}중첩까지` : ''}${c.dur ? ` · ${c.dur}초` : ''})</span> ${tag}</div>
+          <div class="scale">${c.stat} ${statText(c.stat, n.have)} · ${n.left > 0 ? `상한까지 ${statText(c.stat, n.left)} 부족` : n.left < 0 ? `<span class="error">${statText(c.stat, -n.left)} 초과 — 초과분은 이 효과에 적용되지 않습니다.</span>` : '상한'}</div></div>`;
+      }),
+      ...(s.heals ?? []).map(h => `<div class="buff"><div>${esc([h.who, h.what].filter(Boolean).join(' '))} <b>${healNow(h, lv, stats).toLocaleString()}</b> <span class="muted">(${h.stat}의 ${perLevel(h.pct, lv)}%)</span> ${tag}</div></div>`),
+    ];
+  });
+  return rows.length ? `<div class="card"><h2>버프 수치 · 스킬 Lv.${lv}${info('전투 중 버프를 뺀 능력치(인자·원맥 강화 포함)로 계산합니다. 공격력·방어력·HP 기준은 인자·원맥 포함이 추정입니다.\n회복·보호막은 1회 양이며 치료 보너스와 받는 치료 효과는 적용하지 않았습니다.')}</h2>${rows.join('')}</div>` : '';
+}
+function skillCard(name, lv, { pickable } = {}) {
+  const list = meta.skills[DEX[name]]?.skills ?? [];
+  const head = `<h2>스킬 ${pickable ? '' : `Lv.${lv} `}<span class="chip">중국 버전 번역</span>${info('한국 서버와 문구·수치가 다를 수 있습니다. 특수 스킬 이름은 한국 이름입니다.\n기본 능력치는 전투 중 버프를 뺀 값으로, 인자와 원맥 강화를 포함해 계산합니다(공격력·방어력·HP는 추정).')}</h2>`;
+  if (!list.length) return `<div class="card skills">${head}<p>스킬 데이터 없음</p></div>`;
+  const levels = pickable && list.some(s => s.v?.length > 1) ? `<div class="pills" role="group" aria-label="스킬 레벨">${Array.from({ length: SKILL_MAX }, (_, i) => `<button type="button" data-sklv="${i + 1}" aria-pressed="${i + 1 === lv}">Lv.${i + 1}</button>`).join('')}</div>` : '';
+  return `<div class="card skills" data-name="${esc(name)}">${head}${levels}
+    ${list.map(s => `<div class="skill"><div><span class="chip plain">${s.kind}</span>${s.cd ? ` <span class="chip plain">쿨타임 ${s.cd}초</span>` : ''}${s.name ? ` <b>${esc(s.name)}</b>` : ''}</div><div>${skillText(s, lv)}</div>${(s.scales ?? []).map(c => scaleText(c, lv)).join('')}</div>`).join('')}</div>`;
+}
+// 도감: 기본은 만렙(5), 버튼으로 낮춰 본다
+let dexSkillLv = SKILL_MAX;
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sklv]');
+  if (!b) return;
+  dexSkillLv = Number(b.dataset.sklv);
+  const card = b.closest('.skills'), parent = card.parentElement;
+  card.outerHTML = skillCard(card.dataset.name, dexSkillLv, { pickable: true });
+  parent.querySelector(`[data-sklv="${dexSkillLv}"]`)?.focus();
+});
+
 // ---- 키보 도감 ----
 const kiboOptions = names => names.sort(byDex).map(n => `<option value="${esc(n)}" label="No.${esc(DEX[n])}${special[n]?.gloss ? ` ${esc(special[n].gloss)}` : ''}">`).join('');
 $('#kibo-list').innerHTML = kiboOptions([...meta.kibos]); // 시뮬레이터·인자 사전: 넥슨 자료가 있는 키보만
@@ -172,7 +214,7 @@ function specialCard(s) {
         ${s.koName ? '' : ` <span class="chip">중국 버전 이름</span>${info(`뜻: ${s.gloss} · 한국 서버 이름은 미확인`)}`}</div></div>
     <div class="card"><h2>정보 <span class="chip">중국 버전 번역</span>${info('종족값·인자·종합 평가·하우징 점수 자료는 없습니다.')}</h2><table><tbody>
       ${row('서식지', habitat)}${row('성장 단계', esc(s.stage))}${row('전투 역할', esc(s.role.join(', ')))}${row('하우징 작업', esc(s.works.join(', ')))}
-      ${row('탑승', s.ride.length ? esc(s.ride.join(', ')) : '탈 수 없음')}${row('설명', esc(s.desc))}</tbody></table></div>`;
+      ${row('탑승', s.ride.length ? esc(s.ride.join(', ')) : '탈 수 없음')}${row('설명', esc(s.desc))}</tbody></table></div>` + skillCard(s.name, dexSkillLv, { pickable: true });
 }
 const WL = ['1', '2', '3', '4~7'];
 setup('dex', {
@@ -194,6 +236,7 @@ setup('dex', {
         <div class="card"><h2>종합 평가 기준${k.overall ? info(`점수 계수 ${k.overall.scoreFactor} · 추천 능력치 ${k.overall.recommendedStats}개`) : ''}</h2>${k.overall ? `
           <table><tbody>${k.overall.thresholds.map(t => `<tr><td>${t.grade}</td><td class="num">${t.min.toLocaleString()}점 이상</td></tr>`).join('')}</tbody></table>` : '<p class="muted">자료 없음</p>'}</div>
       </div>
+      ${skillCard(k.name, dexSkillLv, { pickable: true })}
       <div class="card"><h2>획득 경로</h2><table><tbody>
         <tr><td>포획</td><td>${list(k.captureCategories.length ? k.captureCategories : k.sources.capture)}</td></tr>
         <tr><td>알 부화</td><td>${list(k.sources.egg)}</td></tr></tbody></table></div>
@@ -211,21 +254,63 @@ setup('dex', {
 
 // ---- 인자 사전 ----
 const factorDict = api('factors');
-setup('fdex', {
-  sync() {},
-  async run(v, out) {
-    const q = v.q.trim().replace(/\s+/g, '');
-    const kiboOk = f => !v.kibo || !meta.kibos.includes(v.kibo) || f.kibos === null || f.kibos.includes(v.kibo);
-    const rows = factorDict.filter(f => (!v.type || f.type === v.type) && (!v.grade || f.grade === v.grade) && kiboOk(f)
-      && (!q || (f.name + (f.effect ?? '')).replace(/\s+/g, '').includes(q)));
-    const who = f => f.kibos === null ? '<span class="muted">모든 키보</span>'
-      : `<details><summary>${f.kibos.length}종</summary>${f.kibos.map(k => `<button type="button" class="link" data-kibo="${esc(k)}">${esc(k)}</button>`).join(' ')}</details>`;
-    out.innerHTML = `<div class="card"><p>${rows.length}개</p>
-      <table><thead><tr><th>인자</th><th>종류</th><th>등급</th><th>속성</th><th>효과</th><th>가질 수 있는 키보</th></tr></thead><tbody>
-      ${rows.map(f => `<tr><td>${esc(f.name)}</td><td>${f.type}</td><td>${chip(f.grade)}</td><td>${esc(f.element ?? '')}</td>
-        <td class="wrap">${f.effect ? esc(f.effect) : '<span class="muted">효과 미확인</span>'}</td><td class="wrap">${who(f)}</td></tr>`).join('')}</tbody></table></div>`;
-  },
+const factorBy = new Map(factorDict.map(d => [d.name, d]));
+const families = new Map(); // '추가|민첩' → 등급별 인자. 같은 인자도 등급이 다르면 함께 넣을 수 있다
+for (const d of factorDict) { const k = `${d.type}|${d.name.split('·')[0]}`; families.set(k, [...(families.get(k) ?? []), d]); }
+const gradeName = d => d.grade.replace(/\(.*$/, '');
+const shortEffect = d => (d.effect ? d.effect.replace(/^키보 자신(?:의|이) /, '') : '효과 미확인');
+const isGray = d => d.grade.startsWith('회색');
+const kindOf = name => factorBy.get(name)?.type;
+const TYPE_FILTERS = { 선천: d => d.type === '선천', 추가: d => d.type === '추가' && !isGray(d), 반짝: d => d.type === '반짝', 회색: isGray };
+// 오르는 능력치(문구에 + 로 적힌 것)
+const EFFECT_FILTERS = { HP: /HP \+/, 공격력: /공격력(?: 및 [^+,]+)? \+/, 방어력: /방어력 \+/, 치명타율: /(?<!초월 )치명타율(?: 및 [^+,]+)? \+/, '치명타 피해': /치명타 피해 \+/, '초월 강도': /초월 강도(?: 및 [^+,]+)? \+/, '초월 치명타율': /초월 치명타율 \+/, '초월 피해': /초월 피해 \+/,
+  '아머 파괴': /아머 [^,]*\+/, '속성 피해': /속성 피해 \+/, '방어 관통': /방어 관통 \+/, '피해 감소': /받는 [^,+]*피해 -/, 에너지: /에너지[^,]*(?:\+|회복|획득)/, 쿨타임: /쿨타임/, 치료: /치료 [^,+]*\+|HP 회복/ };
+// 분류 버튼 줄과 걸러낸 인자(등급은 하나만 골라 보여준다): 인자 사전·시뮬레이터 공통. st = { type, effect, q, grade: Map }
+const pill = (key, t, on) => `<button type="button" data-${key}="${t}" aria-pressed="${on}"${t === '반짝' ? ' class="shiny"' : ''}>${t}</button>`;
+const pillRows = (st, ds) => ({
+  all: pill('type', '전체', !st.type && !st.effect),
+  types: Object.keys(TYPE_FILTERS).map(t => pill('type', t, st.type === t)).join(''),
+  effects: Object.keys(EFFECT_FILTERS).filter(t => t === st.effect || ds.some(d => EFFECT_FILTERS[t].test(d.effect ?? ''))).map(t => pill('effect', t, st.effect === t)).join(''),
 });
+// 분류 버튼을 눌렀으면 상태를 바꾸고 다시 초점을 줄 선택자를 돌려준다
+function clickPill(st, b) {
+  const { type: t, effect: f, grade: g } = b?.dataset ?? {};
+  if (t) { if (t === '전체') st.type = st.effect = ''; else st.type = st.type === t ? '' : t; return `[data-type="${t}"]`; }
+  if (f) { st.effect = st.effect === f ? '' : f; return `[data-effect="${f}"]`; }
+  if (g) { st.grade.set(b.dataset.key, g); return `[data-grade="${CSS.escape(g)}"]`; }
+  return null;
+}
+function pickFamilies(st, can) {
+  const q = st.q.replace(/\s+/g, '');
+  return [...families].map(([key, all]) => {
+    const ds = all.filter(d => can(d) && (!st.type || TYPE_FILTERS[st.type](d)));
+    return { key, ds, d: ds.find(x => x.name === st.grade.get(key)) ?? ds.at(-1) }; // 처음에는 가장 높은 등급
+  }).filter(({ d }) => d && (!st.effect || EFFECT_FILTERS[st.effect].test(d.effect ?? '')) && (!q || (d.name + (d.effect ?? '')).replace(/\s+/g, '').includes(q)));
+}
+const gradePills = ({ key, ds, d }, has = () => false) => (ds.length > 1
+  ? `<span class="fgrades">${ds.map(x => `<button type="button" data-key="${esc(key)}" data-grade="${esc(x.name)}" aria-pressed="${x === d}" style="--g:${GRADE_COLORS[x.grade]}">${gradeName(x)}${has(x.name) ? ' ✓' : ''}</button>`).join('')}</span>` : chip(d.grade));
+const unsureInfo = d => (d.unsure ? info('중국 테스트 시기 값이라 다를 수 있습니다.') : '');
+{
+  const st = { type: '', effect: '', q: '', grade: new Map() }, root = $('#fdex'), form = $('form', root), list = $('.flist', root);
+  const opened = new Set(); // 등급을 바꿔 다시 그려도 펼친 목록은 그대로
+  const draw = () => {
+    const kibo = meta.kibos.includes(form.kibo.value.trim()) ? form.kibo.value.trim() : null;
+    const can = d => !kibo || d.kibos === null || d.kibos.includes(kibo);
+    const rows = pillRows(st, factorDict.filter(can));
+    for (const c of ['all', 'types', 'effects']) $('.' + c, root).innerHTML = rows[c];
+    const fams = pickFamilies(st, can);
+    list.innerHTML = fams.map(f => { const { key, d } = f; return `<div class="fcard" style="--g:${GRADE_COLORS[d.grade]}">
+      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b><span class="chip plain">${isGray(d) ? '회색' : d.type}</span>${d.element && d.element !== '공통' ? `<span class="chip plain">${esc(d.element)}</span>` : ''}${gradePills(f)}</div>
+      <div class="feff">${esc(shortEffect(d))}${unsureInfo(d)}</div>
+      ${d.kibos === null ? '<div>모든 키보</div>' : `<details data-fam="${esc(key)}"${opened.has(key) ? ' open' : ''}><summary>키보 ${d.kibos.length}종</summary>${d.kibos.map(n => `<button type="button" class="link" data-kibo="${esc(n)}">${esc(n)}</button>`).join(' ')}</details>`}</div>`; }).join('')
+      || '<p>조건에 맞는 인자가 없습니다.</p>';
+  };
+  form.addEventListener('submit', e => e.preventDefault());
+  for (const t of ['input', 'change']) form.addEventListener(t, () => { st.q = form.q.value; draw(); });
+  root.addEventListener('click', e => { const sel = clickPill(st, e.target.closest('button')); if (sel) { draw(); $(sel, root)?.focus(); } });
+  root.addEventListener('toggle', e => { const k = e.target.dataset?.fam; if (k) opened[e.target.open ? 'add' : 'delete'](k); }, true);
+  draw();
+}
 // 키보 이름을 누르면 도감으로
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-kibo]');
@@ -305,18 +390,7 @@ function drawHex() {
 }
 
 // ---- 인자 목록(오른쪽) → 인자 칸(왼쪽): 끌어 놓기, 누르기 둘 다 ----
-const factorBy = new Map(factorDict.map(d => [d.name, d]));
-const families = new Map(); // '추가|민첩' → 등급별 인자. 같은 인자도 등급이 다르면 함께 넣을 수 있다
-for (const d of factorDict) { const k = `${d.type}|${d.name.split('·')[0]}`; families.set(k, [...(families.get(k) ?? []), d]); }
-const gradeName = d => d.grade.replace(/\(.*$/, '');
-const shortEffect = d => (d.effect ? d.effect.replace(/^키보 자신(?:의|이) /, '') : '효과 미확인');
-const isGray = d => d.grade.startsWith('회색');
-const kindOf = name => factorBy.get(name)?.type;
-const TYPE_FILTERS = { 선천: d => d.type === '선천', 추가: d => d.type === '추가' && !isGray(d), 반짝: d => d.type === '반짝', 회색: isGray };
-// 오르는 능력치(문구에 + 로 적힌 것)
-const EFFECT_FILTERS = { HP: /HP \+/, 공격력: /공격력(?: 및 [^+,]+)? \+/, 방어력: /방어력 \+/, 치명타율: /(?<!초월 )치명타율(?: 및 [^+,]+)? \+/, '치명타 피해': /치명타 피해 \+/, '초월 강도': /초월 강도(?: 및 [^+,]+)? \+/, '초월 치명타율': /초월 치명타율 \+/, '초월 피해': /초월 피해 \+/,
-  '아머 파괴': /아머 [^,]*\+/, '속성 피해': /속성 피해 \+/, '방어 관통': /방어 관통 \+/, '피해 감소': /받는 [^,+]*피해 -/, 에너지: /에너지[^,]*(?:\+|회복|획득)/, 쿨타임: /쿨타임/, 치료: /치료 [^,+]*\+|HP 회복/ };
-const pick = { type: '', effect: '', q: '', grade: new Map() };
+const pick = { type: '', effect: '', q: '', grade: new Map(), sort: false };
 const slotInput = i => simForm.elements['factor' + i];
 const slotNames = () => FACTOR_SLOTS.map((_, i) => slotInput(i).value);
 const simKibo = () => curKibo;
@@ -337,7 +411,66 @@ function placeFactor(name, at) {
   setSlots({ ...next });
 }
 const removeFactor = name => { const i = slotNames().indexOf(name); if (i >= 0) setSlots({ [i]: '' }); };
+// 지금 입력값으로 인자만 바꿔 계산
+function simCall(factors) {
+  const v = values(simForm), wm = wmSum(curKibo, Number(v.wonmaek) || 0);
+  const add = s => BONUS.reduce((t, [, k]) => t + (Number(v[`${k}-${s}`]) || 0), 0) + (wm[s] ?? 0);
+  const extra = ['공격력', '방어력', 'HP', '초월 강도', '강인성 파괴치'].map(add).concat(Math.round((wm.치명타율 ?? 0) * 100)).join(','); // lib/simulator.js EXTRA_STATS 순서
+  return api('simulate', { kibo: curKibo, level: v.level, grades: meta.detail.stats.slice(0, 6).map(s => v['grade-' + s]).join(','), factors: factors.filter(Boolean).join('|'), extra });
+}
+const simSkillLv = () => 1 + WM.slice(0, Number(simForm.elements.wonmaek.value) || 0).reduce((t, w) => t + w.skill, 0); // 원맥 강화로 오른 스킬 레벨
+// ---- 고급 기능(기본 꺼짐): 적 방어율, 인자별 피해 증가, 효율순 ----
+let advanced = localStorage.getItem('advanced') === '1';
+// 적(이름·레벨)을 고르면 키보 레벨로 방어율을 계산하고, 방어율을 직접 넣으면(enemy = null) 그 값을 쓴다. 100%면 피해가 0이라 비교할 수 없으므로 99까지
+const ENEMY_MAX = 110;
+let enemy = { ...meta.enemies.list[0] };
+const field = n => palette.querySelector(`[name=${n}]`);
+const okLevel = x => Number.isInteger(x) && x >= 1 && x <= ENEMY_MAX;
+const rateFor = e => defenseRateOf(enemyDefense(meta.enemies.monsters[e.monster].coef, e.level), Math.min(100, Math.max(1, Number(simForm.elements.level.value) || 1)));
+const okRate = x => x.value !== '' && Number(x.value) >= 0 && Number(x.value) <= 99;
+const defenseRate = () => (enemy ? rateFor(enemy) : okRate(field('defense')) ? Number(field('defense').value) / 100 : rateFor(meta.enemies.list[0]));
+// 목록에는 나오는 곳을 괄호로 붙인다: '라자킹 (보스 1.15) (필드, 던전)'
+const enemyLabel = n => `${n} (${meta.enemies.monsters[n].at})`;
+const enemyByLabel = Object.fromEntries(Object.keys(meta.enemies.monsters).flatMap(n => [[n, n], [enemyLabel(n), n]]));
+$('#enemy-list').innerHTML = Object.keys(meta.enemies.monsters).map(n => `<option value="${esc(enemyLabel(n))}">`).join('');
+// 지금 조합에 그 인자를 더했을 때(칸이 없거나 이미 있으면 null): 버프 증가(%p)와, 고급 기능이면 피해 증가. 같은 상태에서는 한 번만 계산한다
+let gainKey = '', gainCache = new Map();
+function factorGain(name) {
+  const now = slotNames(), key = JSON.stringify([curKibo, advanced && defenseRate(), [...new FormData(simForm)]]);
+  const skills = meta.skills[DEX[curKibo]]?.skills ?? [], lv = simSkillLv();
+  const measure = factors => {
+    const r = simCall(factors);
+    if (r.error) return null;
+    const by = Object.fromEntries(r.stats.map(s => [s.stat, s])), scales = skills.flatMap(s => s.scales ?? []);
+    return { buff: scales.length ? scaleNow(scales[0], lv, by).value : null,
+      dmg: advanced && damageIndex(r, { element: meta.skills[DEX[curKibo]].element, defense: defenseRate(), passive: alwaysOn(skills), overCrit: wmSum(curKibo, Number(simForm.elements.wonmaek.value) || 0)['초월 치명타율'] ?? 0, over: overElement(skills) }) };
+  };
+  if (key !== gainKey) { gainKey = key; gainCache = new Map([['', measure(now)]]); }
+  if (!gainCache.has(name)) {
+    const next = now.includes(name) ? null : putFactor(now, name, undefined, kindOf), a = gainCache.get(''), b = next && measure(next);
+    gainCache.set(name, a && b ? { buff: a.buff === null ? 0 : b.buff - a.buff, normal: a.dmg ? b.dmg.normal / a.dmg.normal - 1 : null, over: a.dmg?.over ? b.dmg.over / a.dmg.over - 1 : null } : null);
+  }
+  return gainCache.get(name);
+}
+function gainText(g) {
+  if (!g) return '';
+  const one = (label, x, unit, min) => (x !== null && Math.abs(x) >= min ? `<span class="gain${x < 0 ? ' down' : ''}">${label} ${x > 0 ? '+' : ''}${x.toFixed(1)}${unit}</span>` : '');
+  return [one('버프', g.buff, '%p', 0.05), one('피해', g.normal === null ? null : g.normal * 100, '%', 0.05), one('초월 피해', g.over === null ? null : g.over * 100, '%', 0.05)].filter(Boolean).join(' ');
+}
+function drawAdvanced() {
+  palette.querySelector('[name=advanced]').checked = advanced;
+  palette.querySelector('.adv').hidden = !advanced;
+  if (!advanced) return;
+  // 입력 중인 칸은 건드리지 않는다
+  const put = (n, v) => { const x = field(n); if (x !== document.activeElement) x.value = v; };
+  if (enemy) put('defense', (defenseRate() * 100).toFixed(1));
+  put('enemy', enemy ? enemyLabel(enemy.monster) : '');
+  put('enemyLevel', enemy?.level ?? '');
+  palette.querySelector('.presets').innerHTML = `<span class="muted">${esc(meta.enemies.stage)}</span>` + meta.enemies.list.map((e, i) => `<button type="button" data-def="${i}" aria-pressed="${e.monster === enemy?.monster && e.level === enemy?.level}">${esc(e.name)} ${e.level}</button>`).join('');
+  palette.querySelector('[data-sort]').setAttribute('aria-pressed', pick.sort);
+}
 function drawFactors() {
+  drawAdvanced(); // 키보 레벨이 바뀌면 방어율도 바뀐다
   const now = slotNames(), kibo = simKibo();
   $('#sim .slots').innerHTML = FACTOR_SLOTS.map((t, i) => {
     const d = factorBy.get(now[i]);
@@ -345,24 +478,20 @@ function drawFactors() {
         <b>${esc(d.name)}</b><span class="feff">${esc(shortEffect(d))}</span></div>`
       : `<button type="button" class="fslot" data-i="${i}" aria-label="${t} 칸 비어 있음, 인자 목록으로 가기"><span class="muted">${t}</span></button>`;
   }).join('');
-  const pill = (key, t, on) => `<button type="button" data-${key}="${t}" aria-pressed="${on}"${t === '반짝' ? ' class="shiny"' : ''}>${t}</button>`;
-  const mine = kibo ? factorDict.filter(canHave) : factorDict; // 이 키보에 해당 인자가 없는 분류는 감춘다
-  palette.querySelector('.all').innerHTML = pill('type', '전체', !pick.type && !pick.effect);
-  palette.querySelector('.types').innerHTML = Object.keys(TYPE_FILTERS).map(t => pill('type', t, pick.type === t)).join('');
-  palette.querySelector('.effects').innerHTML = Object.keys(EFFECT_FILTERS).filter(t => t === pick.effect || mine.some(d => EFFECT_FILTERS[t].test(d.effect ?? ''))).map(t => pill('effect', t, pick.effect === t)).join('');
+  const rows = pillRows(pick, kibo ? factorDict.filter(canHave) : factorDict); // 이 키보에 해당 인자가 없는 분류는 감춘다
+  palette.querySelector('.all').innerHTML = rows.all;
+  palette.querySelector('.types').innerHTML = rows.types;
+  palette.querySelector('.effects').innerHTML = rows.effects;
   const list = palette.querySelector('.flist');
   if (!kibo) { list.innerHTML = '<p class="muted">키보를 먼저 고르면 그 키보가 가질 수 있는 인자가 나옵니다.</p>'; return; }
-  const q = pick.q.replace(/\s+/g, '');
-  const cards = [...families].map(([key, all]) => {
-    const ds = all.filter(d => canHave(d) && (!pick.type || TYPE_FILTERS[pick.type](d)));
-    const d = ds.find(x => x.name === pick.grade.get(key)) ?? ds.at(-1); // 처음에는 가장 높은 등급
-    if (!d || (pick.effect && !EFFECT_FILTERS[pick.effect].test(d.effect ?? '')) || (q && !(d.name + (d.effect ?? '')).replace(/\s+/g, '').includes(q))) return '';
-    const base = d.name.split('·')[0], used = now.includes(d.name);
-    const grades = ds.length > 1 ? `<span class="fgrades">${ds.map(x => `<button type="button" data-key="${esc(key)}" data-grade="${esc(x.name)}" aria-pressed="${x === d}" style="--g:${GRADE_COLORS[x.grade]}">${gradeName(x)}${now.includes(x.name) ? ' ✓' : ''}</button>`).join('')}</span>` : chip(d.grade);
+  const fams = pickFamilies(pick, canHave).map(f => ({ ...f, gain: factorGain(f.d.name) }));
+  if (advanced && pick.sort) fams.sort((a, b) => (b.gain?.normal ?? -9) - (a.gain?.normal ?? -9));
+  const cards = fams.map(f => {
+    const { d, gain } = f, used = now.includes(d.name);
     return `<div class="fcard${used ? ' used' : ''}" draggable="${!used}" data-f="${esc(d.name)}" style="--g:${GRADE_COLORS[d.grade]}">
-      <div class="ftop"><b>${esc(base)}</b>${d.type === '선천' ? ' <span class="chip plain">선천</span>' : ''}${grades}
+      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b>${d.type === '선천' ? ' <span class="chip plain">선천</span>' : ''}${gradePills(f, n => now.includes(n))}
         <button type="button" class="fadd" data-add="${esc(d.name)}" aria-label="${esc(d.name)} ${used ? '빼기' : '넣기'}">${used ? '✓' : '+'}</button></div>
-      <div class="feff">${esc(shortEffect(d))}${d.unsure ? info('중국 테스트 시기 값이라 다를 수 있습니다.') : ''}</div></div>`;
+      <div class="feff">${esc(shortEffect(d))}${unsureInfo(d)}</div>${gainText(gain)}</div>`;
   }).join('');
   // 다시 그려도 키보드 초점을 잃지 않게
   const a = document.activeElement, had = list.contains(a) ? a.dataset : null;
@@ -370,16 +499,30 @@ function drawFactors() {
   list.innerHTML = cards || '<p class="muted">조건에 맞는 인자가 없습니다.</p>';
   if (sel) list.querySelector(sel)?.focus();
 }
-palette.addEventListener('input', e => { if (e.target.type === 'search') { pick.q = e.target.value; drawFactors(); } });
+palette.addEventListener('input', e => {
+  const t = e.target;
+  if (t.type === 'search') pick.q = t.value;
+  if (t.name === 'defense') enemy = null;
+  if (t.name === 'enemy' && Object.hasOwn(enemyByLabel, t.value.trim())) enemy = { level: okLevel(Number(field('enemyLevel').value)) ? Number(field('enemyLevel').value) : meta.enemies.list[0].level, monster: enemyByLabel[t.value.trim()] };
+  if (t.name === 'enemyLevel' && okLevel(Number(t.value))) enemy = { ...(enemy ?? meta.enemies.list[0]), level: Number(t.value) };
+  if (t.name === 'advanced') { advanced = t.checked; try { localStorage.setItem('advanced', advanced ? '1' : '0'); } catch { /* 저장 못 해도 이번에는 켜진다 */ } }
+  drawFactors();
+});
+// 비우거나 잘못 넣고 나가면 기본 적으로 되돌린다
+palette.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'defense' && !okRate(t)) enemy = { ...meta.enemies.list[0] };
+  if (t.name === 'enemy') t.value = enemy ? enemyLabel(enemy.monster) : '';
+  if (t.name === 'enemyLevel' && Number(t.value) !== enemy?.level) t.value = enemy?.level ?? '';
+  if (['defense', 'enemy', 'enemyLevel'].includes(t.name)) drawFactors();
+});
 palette.addEventListener('click', e => {
   const b = e.target.closest('button'), card = e.target.closest('.fcard');
   if (e.target.closest('.info')) return;
-  if (b?.dataset.type) {
-    const t = b.dataset.type;
-    if (t === '전체') pick.type = pick.effect = ''; else pick.type = pick.type === t ? '' : t;
-    drawFactors(); palette.querySelector(`[data-type="${t}"]`)?.focus();
-  } else if (b?.dataset.effect) { const t = b.dataset.effect; pick.effect = pick.effect === t ? '' : t; drawFactors(); palette.querySelector(`[data-effect="${t}"]`)?.focus(); }
-  else if (b?.dataset.grade) { pick.grade.set(b.dataset.key, b.dataset.grade); drawFactors(); }
+  if (b?.dataset.def) { enemy = { ...meta.enemies.list[b.dataset.def] }; drawFactors(); palette.querySelector(`[data-def="${b.dataset.def}"]`).focus(); return; }
+  if (b?.dataset.sort) { pick.sort = !pick.sort; drawFactors(); return; }
+  const sel = clickPill(pick, b);
+  if (sel) { drawFactors(); palette.querySelector(sel)?.focus(); }
   else if (card) (card.classList.contains('used') ? removeFactor : placeFactor)(card.dataset.f);
 });
 // 채워진 칸은 어디를 눌러도 빠지고, 빈 칸은 목록으로 간다(좁은 화면에서는 목록이 아래에 있다)
@@ -468,14 +611,8 @@ setup('sim', {
   async run(v, out) {
     drawHex(); drawFactors(); drawWonmaek();
     if (!curKibo) return kiboHint(out);
-    v.kibo = curKibo;
-    const grades = meta.detail.stats.slice(0, 6).map(s => v['grade-' + s]).join(',');
-    const factors = slotNames().filter(Boolean).join('|');
-    const wm = wmSum(v.kibo, Number(v.wonmaek) || 0);
-    const dexAdd = s => BONUS.reduce((t, [, k]) => t + (Number(v[`${k}-${s}`]) || 0), 0) + (wm[s] ?? 0);
-    const extra = ['공격력', '방어력', 'HP', '초월 강도', '강인성 파괴치'].map(dexAdd).concat(Math.round((wm.치명타율 ?? 0) * 100)).join(','); // 서버 EXTRA_STATS 순서
-    const r = await call('simulate', { kibo: v.kibo, level: v.level, grades, factors, extra }, out);
-    if (!r) return;
+    const wm = wmSum(curKibo, Number(v.wonmaek) || 0), r = simCall(slotNames());
+    if (r.error) { out.innerHTML = `<div class="card error">${esc(r.error)}</div>`; return; }
     const by = Object.fromEntries(r.stats.map(s => [s.stat, s]));
     const fmt = s => (s.percent ? (s.value / 100).toFixed(2) + '%' : s.value.toLocaleString());
     const bonusText = s => [s.ratio ? `${s.ratio > 0 ? '+' : ''}${s.ratio / 100}%` : '', s.flat ? `${s.flat > 0 ? '+' : ''}${s.percent ? s.flat / 100 + '%p' : s.flat + 'pt'}` : ''].filter(Boolean).join(', ');
@@ -484,7 +621,8 @@ setup('sim', {
     const anyDex = r.stats.some(s => s.extra), others = r.others;
     // 원맥의 초월 치명타율은 능력치 표에 없어 능력치 외 효과에 더한다
     if (wm['초월 치명타율']) { const e = others.find(o => o.name === '초월 치명타율'); if (e) e.value = Math.round((e.value + wm['초월 치명타율']) * 100) / 100; else others.push({ name: '초월 치명타율', unit: '%', value: wm['초월 치명타율'] }); }
-    const conditional = r.effects.filter(e => e.effect && e.applied === null);
+    const conditional = r.effects.filter(e => e.effect && (e.applied === null || e.conditional)).map(e => ({ name: e.name, effect: e.conditional ?? e.effect }));
+    const skillLv = simSkillLv();
     out.innerHTML = `<div class="card"><h2>${esc(r.kibo)} · Lv.${r.level} 보관 상태 능력치</h2>
       <table><thead><tr><th>능력치</th><th>레벨 기본값</th><th>종족값</th><th>잠재력</th><th>수치</th><th>인자 보정</th>${anyDex ? '<th>보너스</th><th>최종</th>' : ''}</tr></thead><tbody>
       ${order.map(n => by[n]).map(s => `<tr><td>${s.stat}</td><td class="num">${s.levelBase?.toLocaleString() ?? ''}</td>
@@ -497,7 +635,8 @@ setup('sim', {
         ${conditional.length ? `<h2 style="margin-top:14px">조건부·아군 효과</h2><table><tbody>${conditional.map(e => `<tr><td>${esc(e.name)}</td><td class="wrap">${esc(e.effect)}</td></tr>`).join('')}</tbody></table>` : ''}</div>` : ''}
       ${r.effects.length ? `<div class="card"><h2>인자 효과 반영</h2><table><thead><tr><th>인자</th><th>등급</th><th>효과</th><th>보관 수치 반영</th></tr></thead><tbody>
       ${r.effects.map(e => `<tr><td>${esc(e.name)}</td><td>${chip(e.grade)}</td><td class="wrap">${e.effect ? esc(e.effect) : '<span class="muted">효과 미확인</span>'}</td>
-        <td>${!e.effect ? '<span class="muted">알 수 없음</span>' : e.applied === null ? '<span class="muted">조건부·아군 효과 — 미반영</span>' : [Object.keys(e.applied).length ? '반영' : '', e.excluded.length ? `<span class="muted">넥슨 표 기준 미반영: ${e.excluded.join(', ')}</span>` : '', !Object.keys(e.applied).length && !e.excluded.length ? '<span class="muted">능력치 외 효과</span>' : ''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+        <td>${!e.effect ? '<span class="muted">알 수 없음</span>' : e.applied === null ? '<span class="muted">조건부·아군 효과 — 미반영</span>' : [Object.keys(e.applied).length ? '반영' : '', e.excluded.length ? `<span class="muted">넥슨 표 기준 미반영: ${e.excluded.join(', ')}</span>` : '', !Object.keys(e.applied).length && !e.excluded.length ? '<span class="muted">능력치 외 효과</span>' : ''].filter(Boolean).join('<br>')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${buffCard(curKibo, skillLv, by)}${skillCard(curKibo, skillLv)}`;
   },
 });
 
@@ -645,6 +784,14 @@ function openTab(id) {
 }
 document.querySelectorAll('nav [role=tab]').forEach(b => b.addEventListener('click', () => { history.replaceState(null, '', '#' + b.dataset.tab); openTab(b.dataset.tab); }));
 openTab(location.hash.slice(1));
+// 좁은 화면: 왼쪽에서 나오는 메뉴
+{
+  const nav = $('nav'), btn = $('#menu');
+  const set = open => { nav.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); };
+  btn.addEventListener('click', e => { e.stopPropagation(); set(!nav.classList.contains('open')); });
+  document.addEventListener('click', e => { if (nav.classList.contains('open') && (!nav.contains(e.target) || e.target.closest('[role=tab]'))) set(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); btn.focus(); } });
+}
 
 // ---- 순위(탈것 속도·하우징 작업 점수): 이름을 누르면 같은 탭 위쪽 폼에 넣어 자세히 보여준다 ----
 function rankTable(card, head, rows, tabId) {
