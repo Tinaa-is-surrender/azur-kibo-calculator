@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { simulateKibo, parseEffect, GRADES, NEXON_EXCLUDED } from '../lib/simulator.js';
+import { simulateKibo, sumOthers, parseEffect, GRADES, NEXON_EXCLUDED } from '../lib/simulator.js';
 import { factorList } from '../lib/factor.js';
 import { statDetail, statNames } from '../lib/stat-detail.js';
 import { factorChances } from '../lib/factor.js';
@@ -108,7 +108,7 @@ test('키보 보너스(extra)는 잠재력 배율 없이 그대로 더한다', (
     factors: ['명랑·일반', '진중·일반', '성실·일반', '진중·우수'], extra: { HP: 608, 공격력: 86, 방어력: 63 } }).stats.map(s => [s.stat, s]));
   assert.equal(fr.공격력.final, 161 + 91); assert.equal(fr.방어력.final, 303 + 188); assert.equal(fr.HP.final, 8139 + 608);
   assert.ok(simulateKibo({ ...base, extra: { HP: NaN } }).error);
-  assert.ok(simulateKibo({ ...base, extra: { 치명타율: 5 } }).error);
+  assert.ok(simulateKibo({ ...base, extra: { '치료 보너스': 5 } }).error);
 });
 
 test('시뮬레이터: 인자 300자 초과는 오류', async () => {
@@ -121,4 +121,37 @@ test('인자는 8개까지 넣을 수 있고 9개부터 오류', () => {
   const names = factorDictionary().filter(d => d.type !== '선천' && d.kibos === null).map(d => d.name);
   assert.ok(!simulateKibo({ kibo: '가돌리', level: 1, grades: g, factors: names.slice(0, 8) }).error);
   assert.match(simulateKibo({ kibo: '가돌리', level: 1, grades: g, factors: names.slice(0, 9) }).error, /최대 8개/);
+});
+
+test('능력치 외 효과 합계: 항상 적용되는 것만 같은 이름끼리 더한다', () => {
+  assert.deepEqual(sumOthers(['방어 관통 +21%', '초월 치명타율 +2.5%', '초월 치명타율 +3.7%']), [{ name: '방어 관통', unit: '%', value: 21 }, { name: '초월 치명타율', unit: '%', value: 6.2 }]);
+  assert.equal(parseEffect('키보 자신이 피해를 입히면 적이 받는 모든 속성 피해 +15% (10초 지속)'), null); // 영리한 두뇌는 조건부
+  const g = Object.fromEntries(statNames().slice(0, 6).map(s => [s, 'C']));
+  const r = simulateKibo({ kibo: '가돌리', level: 1, grades: g, factors: ['유순·일반', '성실·일반'], extra: { 치명타율: 455 } });
+  assert.deepEqual(r.others, [{ name: '초월 치명타율', unit: '%', value: 7.5 }]);
+  const crit = r.stats.find(s => s.stat === '치명타율');
+  assert.equal(crit.final, crit.value + 455);
+});
+
+test('인자 칸 규칙: 반짝은 1개, 추가 1에만. 있던 인자는 가장 가까운 빈 칸으로 밀린다', async () => {
+  const { putFactor, swapFactor, tidyFactors } = await import('../lib/factor-slots.js');
+  const kind = n => (n[0] === 'i' ? '선천' : n[0] === 's' ? '반짝' : '추가');
+  const S = (...x) => [...x, ...Array(8 - x.length).fill('')];
+  assert.deepEqual(putFactor(S(), 's1', 5, kind), S('', 's1'));
+  assert.deepEqual(putFactor(S('', 'a'), 's1', undefined, kind), S('', 's1', 'a'));
+  assert.deepEqual(putFactor(S('', 'a', 'b'), 's1', undefined, kind), S('', 's1', 'b', 'a'));
+  assert.deepEqual(putFactor(S('', 's1', 'b'), 's2', undefined, kind), S('', 's2', 'b'));
+  const full = ['i', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
+  assert.equal(putFactor(full, 's1', undefined, kind), null);
+  assert.equal(putFactor(full, 'h', undefined, kind), null);
+  assert.equal(putFactor(full, 'h', 3, kind)[3], 'h');
+  assert.equal(putFactor(['i', 's1', 'b', 'c', 'd', 'e', 'f', 'g'], 's2', 4, kind)[1], 's2');
+  assert.deepEqual(putFactor(S('', 's1'), 'a', 1, kind), S('', 's1', 'a')); // 반짝 자리는 일반 인자가 뺏지 않는다
+  assert.equal(putFactor(full, 'i2', undefined, kind)[0], 'i2');
+  assert.equal(swapFactor(S('', 's1', 'a'), 2, 1, kind), null);
+  assert.deepEqual(swapFactor(S('', 'a', 'b'), 1, 2, kind), S('', 'b', 'a'));
+  assert.deepEqual(tidyFactors(S('', 'a', 's1', 's2'), kind), S('', 's1', 'a'));
+  const g = Object.fromEntries(statNames().slice(0, 6).map(s => [s, 'C']));
+  const two = factorDictionary().filter(d => d.type === '반짝' && d.kibos.includes('파이어킹')).slice(0, 2).map(d => d.name);
+  assert.match(simulateKibo({ kibo: '파이어킹', level: 1, grades: g, factors: two }).error, /반짝 인자는 1개/);
 });

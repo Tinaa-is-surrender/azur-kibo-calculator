@@ -1,5 +1,5 @@
 {
-  "_note": "넥슨 확률 공개 자료(261126)에 없는 인자 — 인게임 확인값을 직접 입력한다. 획득 경로 미확인(변이 안 한 키보에서도 발견됨). 추가 인자 후보로 취급(선천 아님: 단순 자기 능력치 효과, 변이 후보에 회색 인자와 함께 등장). effect가 null이면 아직 모름. mutationUnlockTier = 변이 후보로 처음 보인 난이도(새싹 골짜기 기준). attr: 적용 속성(0 = 모든 속성 공통) — 미확인이라 0으로 가정, 확인되면 넥슨 인자 데이터의 속성 번호로 바꾼다.",
+  "_note": "넥슨 확률 공개 자료(261126)에 없는 인자 — 인게임 확인값을 직접 입력한다. 획득 경로 미확인(변이 안 한 키보에서도 발견됨). 추가 인자 후보로 취급(선천 아님: 단순 자기 능력치 효과, 변이 후보에 회색 인자와 함께 등장). effect가 null이면 아직 모름. mutationUnlockTier = 변이 후보로 처음 보인 난이도(새싹 골짜기 기준). attr: 적용 속성(0 = 모든 속성 공통) — 미확인이라 0으로 가정, 확인되면 넥슨 인자 데이터의 속성 번호로 바꾼다. effectSource = 인게임 확인이 아닌 값의 출처, unsure = 테스트 시기 값이라 현재와 다를 수 있음(2026-12-02 추가).",
   "tiers": [
     {
       "name": "태초의 별",
@@ -24,9 +24,10 @@
     {
       "name": "실천자",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신의 방어력 +5%",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "promilia.wiki 중국 공개 빌드(CN_PC_3217420)"
     },
     {
       "name": "실천자",
@@ -45,16 +46,20 @@
     {
       "name": "두근두근",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신의 에너지 회복 속도 +8.4% (해당 인자 효과는 키보 대전에 적용되지 않음)",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "두근두근",
       "grade": "우수(보라)",
-      "effect": null,
+      "effect": "키보 자신의 에너지 회복 속도 +12.6% (해당 인자 효과는 키보 대전에 적용되지 않음)",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "두근두근",
@@ -66,16 +71,18 @@
     {
       "name": "투사",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신의 공격력 +7.1%",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "promilia.wiki 중국 공개 빌드(CN_PC_3217420)"
     },
     {
       "name": "투사",
       "grade": "우수(보라)",
-      "effect": null,
+      "effect": "키보 자신의 공격력 +10.7%",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "promilia.wiki 중국 공개 빌드(CN_PC_3217420)"
     },
     {
       "name": "투사",
@@ -87,16 +94,18 @@
     {
       "name": "굳건",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신의 공격력 +4%, HP +1%",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "promilia.wiki 중국 공개 빌드(CN_PC_3217420)"
     },
     {
       "name": "굳건",
       "grade": "우수(보라)",
-      "effect": null,
+      "effect": "키보 자신의 공격력 +6%, HP +1.5%",
       "attr": 0,
-      "mutationUnlockTier": "별의 샘물"
+      "mutationUnlockTier": "별의 샘물",
+      "effectSource": "promilia.wiki 중국 공개 빌드(CN_PC_3217420)"
     },
     {
       "name": "굳건",
@@ -108,16 +117,20 @@
     {
       "name": "대담",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신이 입히는 치명타 피해 +10%",
       "attr": 0,
-      "mutationUnlockTier": "도약의 별빛"
+      "mutationUnlockTier": "도약의 별빛",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "대담",
       "grade": "우수(보라)",
-      "effect": null,
+      "effect": "키보 자신이 입히는 치명타 피해 +20%",
       "attr": 0,
-      "mutationUnlockTier": "도약의 별빛"
+      "mutationUnlockTier": "도약의 별빛",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "대담",
@@ -129,16 +142,20 @@
     {
       "name": "유순",
       "grade": "일반(파랑)",
-      "effect": null,
+      "effect": "키보 자신의 초월 치명타율 +5%",
       "attr": 0,
-      "mutationUnlockTier": "도약의 별빛"
+      "mutationUnlockTier": "도약의 별빛",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "유순",
       "grade": "우수(보라)",
-      "effect": null,
+      "effect": "키보 자신의 초월 치명타율 +7.5%",
       "attr": 0,
-      "mutationUnlockTier": "도약의 별빛"
+      "mutationUnlockTier": "도약의 별빛",
+      "effectSource": "gameplayerzx.com 인자 목록(중국 CBT 시점 값, 희귀 등급은 인게임과 일치)",
+      "unsure": true
     },
     {
       "name": "유순",
