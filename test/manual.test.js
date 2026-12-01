@@ -52,3 +52,12 @@ test('스킬: 도감 번호와 맞고, 빈자리 {n}이 모든 레벨 값으로 
   const f = skills['171'].skills[0], c = f.scales[0];
   assert.deepEqual([c.stat, c.reach, c.base[4], c.cap[4], f.cd], ['초월 강도', 1500, 2.7, 27, 24]);
 });
+
+test('속성 그림: 모든 속성에 파일이 있다', async () => {
+  const { existsSync } = await import('node:fs');
+  const { elementNames, kiboNames, kiboInfo } = await import('../lib/kibo.js');
+  const files = Object.fromEntries([...readFileSync(new URL('../public/app.js', import.meta.url), 'utf8').match(/ELEMENT_FILES = \{(.+?)\}/)[1].matchAll(/([가-힣]+): '(\w+)'/g)].map(x => [x[1], x[2]]));
+  const all = new Set([...Object.values(elementNames()).slice(1), ...load('kibo-special', 'manual').kibos.flatMap(k => k.elements)]);
+  for (const n of kiboNames()) assert.ok(kiboInfo(n).elements.length, `${n} 속성 없음`);
+  for (const e of all) assert.ok(files[e] && existsSync(new URL(`../public/elements/${files[e]}.webp`, import.meta.url)), e);
+});

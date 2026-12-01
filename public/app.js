@@ -106,6 +106,10 @@ const byNo = Object.fromEntries(Object.entries(DEX).map(([n, no]) => [no, n]));
 const spriteNo = n => DEX[n] ?? DEX[{ '싹이닭 (서장)': '프롤로그 싹이닭', '배추닭 (서장)': '프롤로그 배추닭' }[n] ?? String(n).replace(/ \(.*\)$/, '').replace(/^별빛 /, '')];
 const sprite = (n, size) => (spriteNo(n) ? `<img class="sprite" src="sprites/${spriteNo(n)}.webp" alt="" width="${size}" height="${size}" loading="lazy">` : '');
 
+// 속성 그림(public/elements): 주 속성(첫 번째)은 크게, 보조 속성은 작게 오른쪽 아래에 걸친다
+const ELEMENT_FILES = { 불: 'fire', 물: 'water', 나무: 'wood', 바람: 'wind', 땅: 'earth', 번개: 'thunder', 얼음: 'ice', 빛: 'light', 어둠: 'dark' };
+const elements = list => (list.length ? `<span class="elements" role="img" aria-label="${esc(list.join('·'))} 속성" data-tip="${esc(list.join(' · '))}">${list.map(e => `<img src="elements/${ELEMENT_FILES[e]}.webp" alt="">`).join('')}</span>` : '');
+
 // 검색창 자동완성 목록(#find-id)을 채우고, 중복 없이 도감번호순 이름 목록을 돌려준다
 function kiboList(id, names) {
   const all = [...new Set(names)].sort(byDex);
@@ -210,7 +214,7 @@ function specialCard(s) {
   const habitat = s.habitat.length ? s.habitat.map(h => `${esc(h.map)} (출현 지점 ${h.spots}곳)`).join(', ')
     : s.catchable ? '포획 가능, 출현 지점 데이터 없음' : '야생 포획 불가, 서식지 데이터 없음';
   return `<div class="card"><h2 style="font-size:20px">${sprite(s.name, 96)} ${esc(s.name)} <span class="muted">No.${esc(s.no)}</span></h2>
-      <div>${s.elements.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}${s.special ? ' <span class="chip">특수 개체</span>' : ''}
+      <div>${elements(s.elements)}${s.special ? ' <span class="chip">특수 개체</span>' : ''}
         ${s.koName ? '' : ` <span class="chip">중국 버전 이름</span>${info(`뜻: ${s.gloss} · 한국 서버 이름은 미확인`)}`}</div></div>
     <div class="card"><h2>정보 <span class="chip">중국 버전 번역</span>${info('종족값·인자·종합 평가·하우징 점수 자료는 없습니다.')}</h2><table><tbody>
       ${row('서식지', habitat)}${row('성장 단계', esc(s.stage))}${row('전투 역할', esc(s.role.join(', ')))}${row('하우징 작업', esc(s.works.join(', ')))}
@@ -229,8 +233,8 @@ setup('dex', {
     const list = xs => (xs.length ? xs.map(esc).join(', ') : '<span class="muted">없음</span>');
     const housingRows = Object.entries(k.housing).flatMap(([route, h]) => h.works.map(w => [`${route}${h.region ? ` <span class="muted">(${esc(h.region)} · ${esc(h.group)})</span>` : ''}`, esc(w.work), ...w.ranges.map(r => `${r[0]}~${r[1]}`)]));
     out.innerHTML = `<div class="card"><h2 style="font-size:20px">${sprite(k.name, 96)} ${esc(k.name)} <span class="muted">${DEX[k.name] ? `No.${esc(DEX[k.name])}` : ''}</span></h2>
-        <div>${k.elements.map(e => `<span class="chip">${esc(e)}</span>`).join(' ')}
-        ${k.shiny ? `<span> · 반짝 개체: 포획 ${k.shiny.capture ? '가능' : '없음'}, 부화 ${k.shiny.hatch ? '가능' : '없음'}</span>` : ''}</div></div>
+        <div>${elements(k.elements)}
+        ${k.shiny ? `<span>반짝 개체: 포획 ${k.shiny.capture ? '가능' : '없음'}, 부화 ${k.shiny.hatch ? '가능' : '없음'}</span>` : ''}</div></div>
       <div class="grid2">
         <div class="card"><h2>종족값${info('레벨·잠재력·인자를 적용하기 전의 값입니다.')}</h2><table><tbody>${Object.entries(k.species).map(([s, x]) => `<tr><td>${s}</td><td class="num">${x.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
         <div class="card"><h2>종합 평가 기준${k.overall ? info(`점수 계수 ${k.overall.scoreFactor} · 추천 능력치 ${k.overall.recommendedStats}개`) : ''}</h2>${k.overall ? `
@@ -289,6 +293,9 @@ function pickFamilies(st, can) {
 }
 const gradePills = ({ key, ds, d }, has = () => false) => (ds.length > 1
   ? `<span class="fgrades">${ds.map(x => `<button type="button" data-key="${esc(key)}" data-grade="${esc(x.name)}" aria-pressed="${x === d}" style="--g:${GRADE_COLORS[x.grade]}">${gradeName(x)}${has(x.name) ? ' ✓' : ''}</button>`).join('')}</span>` : chip(d.grade));
+// 누를 수 없는 표시(종류·속성): 등급 버튼과 구분되게 테두리만, 색은 저마다 다르게
+const TAG_COLORS = { 선천: '#14a05a', 추가: '#0d8fa8', 불: '#ef5b5b', 물: '#4ea8ff', 나무: '#86c93a', 바람: '#ff9436', 땅: '#b97a56', 번개: '#7684ff', 얼음: '#4fcfc6', 빛: '#d8c02c', 어둠: '#8a5fd0' };
+const tag = t => `<span class="chip plain" style="--g:${TAG_COLORS[t] ?? '#8e8e93'}">${esc(t)}</span>`;
 const unsureInfo = d => (d.unsure ? info('중국 테스트 시기 값이라 다를 수 있습니다.') : '');
 {
   const st = { type: '', effect: '', q: '', grade: new Map() }, root = $('#fdex'), form = $('form', root), list = $('.flist', root);
@@ -300,7 +307,7 @@ const unsureInfo = d => (d.unsure ? info('중국 테스트 시기 값이라 다�
     for (const c of ['all', 'types', 'effects']) $('.' + c, root).innerHTML = rows[c];
     const fams = pickFamilies(st, can);
     list.innerHTML = fams.map(f => { const { key, d } = f; return `<div class="fcard" style="--g:${GRADE_COLORS[d.grade]}">
-      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b><span class="chip plain">${isGray(d) ? '회색' : d.type}</span>${d.element && d.element !== '공통' ? `<span class="chip plain">${esc(d.element)}</span>` : ''}${gradePills(f)}</div>
+      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b>${isGray(d) || d.type === '반짝' ? '' : tag(d.type)}${d.element && d.element !== '공통' ? tag(d.element) : ''}${gradePills(f)}</div>
       <div class="feff">${esc(shortEffect(d))}${unsureInfo(d)}</div>
       ${d.kibos === null ? '<div>모든 키보</div>' : `<details data-fam="${esc(key)}"${opened.has(key) ? ' open' : ''}><summary>키보 ${d.kibos.length}종</summary>${d.kibos.map(n => `<button type="button" class="link" data-kibo="${esc(n)}">${esc(n)}</button>`).join(' ')}</details>`}</div>`; }).join('')
       || '<p>조건에 맞는 인자가 없습니다.</p>';
@@ -489,7 +496,7 @@ function drawFactors() {
   const cards = fams.map(f => {
     const { d, gain } = f, used = now.includes(d.name);
     return `<div class="fcard${used ? ' used' : ''}" draggable="${!used}" data-f="${esc(d.name)}" style="--g:${GRADE_COLORS[d.grade]}">
-      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b>${d.type === '선천' ? ' <span class="chip plain">선천</span>' : ''}${gradePills(f, n => now.includes(n))}
+      <div class="ftop"><b>${esc(d.name.split('·')[0])}</b>${d.type === '선천' ? tag('선천') : ''}${gradePills(f, n => now.includes(n))}
         <button type="button" class="fadd" data-add="${esc(d.name)}" aria-label="${esc(d.name)} ${used ? '빼기' : '넣기'}">${used ? '✓' : '+'}</button></div>
       <div class="feff">${esc(shortEffect(d))}${unsureInfo(d)}</div>${gainText(gain)}</div>`;
   }).join('');
@@ -597,7 +604,7 @@ function switchKibo(name) {
   palette.querySelector('[type=search]').value = '';
   palette.querySelector('.flist').scrollTop = 0;
   say('');
-  $('#sim .portrait').innerHTML = sprite(name, 96);
+  $('#sim .portrait').innerHTML = sprite(name, 96) + elements(api('kibo', { name }).elements);
 }
 setup('sim', {
   sync(f, changed) {
