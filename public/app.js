@@ -110,6 +110,9 @@ const sprite = (n, size) => (spriteNo(n) ? `<img class="sprite" src="sprites/${s
 const ELEMENT_FILES = { 불: 'fire', 물: 'water', 나무: 'wood', 바람: 'wind', 땅: 'earth', 번개: 'thunder', 얼음: 'ice', 빛: 'light', 어둠: 'dark' };
 const elements = list => (list.length ? `<span class="elements" role="img" aria-label="${esc(list.join('·'))} 속성" data-tip="${esc(list.join(' · '))}">${list.map(e => `<img src="elements/${ELEMENT_FILES[e]}.webp" alt="">`).join('')}</span>` : '');
 
+// 키보 그림 오른쪽 위에 속성을 얹는다
+const portrait = (name, list) => `<span class="portrait-art">${sprite(name, 96)}${elements(list)}</span>`;
+
 // 검색창 자동완성 목록(#find-id)을 채우고, 중복 없이 도감번호순 이름 목록을 돌려준다
 function kiboList(id, names) {
   const all = [...new Set(names)].sort(byDex);
@@ -213,8 +216,8 @@ function specialCard(s) {
   const row = (k, v) => `<tr><td>${k}</td><td class="wrap">${v}</td></tr>`;
   const habitat = s.habitat.length ? s.habitat.map(h => `${esc(h.map)} (출현 지점 ${h.spots}곳)`).join(', ')
     : s.catchable ? '포획 가능, 출현 지점 데이터 없음' : '야생 포획 불가, 서식지 데이터 없음';
-  return `<div class="card"><h2 style="font-size:20px">${sprite(s.name, 96)} ${esc(s.name)} <span class="muted">No.${esc(s.no)}</span></h2>
-      <div>${elements(s.elements)}${s.special ? ' <span class="chip">특수 개체</span>' : ''}
+  return `<div class="card"><h2 style="font-size:20px">${portrait(s.name, s.elements)} ${esc(s.name)} <span class="muted">No.${esc(s.no)}</span></h2>
+      <div>${s.special ? ' <span class="chip">특수 개체</span>' : ''}
         ${s.koName ? '' : ` <span class="chip">중국 버전 이름</span>${info(`뜻: ${s.gloss} · 한국 서버 이름은 미확인`)}`}</div></div>
     <div class="card"><h2>정보 <span class="chip">중국 버전 번역</span>${info('종족값·인자·종합 평가·하우징 점수 자료는 없습니다.')}</h2><table><tbody>
       ${row('서식지', habitat)}${row('성장 단계', esc(s.stage))}${row('전투 역할', esc(s.role.join(', ')))}${row('하우징 작업', esc(s.works.join(', ')))}
@@ -232,8 +235,8 @@ setup('dex', {
     if (!k) return;
     const list = xs => (xs.length ? xs.map(esc).join(', ') : '<span class="muted">없음</span>');
     const housingRows = Object.entries(k.housing).flatMap(([route, h]) => h.works.map(w => [`${route}${h.region ? ` <span class="muted">(${esc(h.region)} · ${esc(h.group)})</span>` : ''}`, esc(w.work), ...w.ranges.map(r => `${r[0]}~${r[1]}`)]));
-    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${sprite(k.name, 96)} ${esc(k.name)} <span class="muted">${DEX[k.name] ? `No.${esc(DEX[k.name])}` : ''}</span></h2>
-        <div>${elements(k.elements)}
+    out.innerHTML = `<div class="card"><h2 style="font-size:20px">${portrait(k.name, k.elements)} ${esc(k.name)} <span class="muted">${DEX[k.name] ? `No.${esc(DEX[k.name])}` : ''}</span></h2>
+        <div>
         ${k.shiny ? `<span>반짝 개체: 포획 ${k.shiny.capture ? '가능' : '없음'}, 부화 ${k.shiny.hatch ? '가능' : '없음'}</span>` : ''}</div></div>
       <div class="grid2">
         <div class="card"><h2>종족값${info('레벨·잠재력·인자를 적용하기 전의 값입니다.')}</h2><table><tbody>${Object.entries(k.species).map(([s, x]) => `<tr><td>${s}</td><td class="num">${x.toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
@@ -604,7 +607,7 @@ function switchKibo(name) {
   palette.querySelector('[type=search]').value = '';
   palette.querySelector('.flist').scrollTop = 0;
   say('');
-  $('#sim .portrait').innerHTML = sprite(name, 96) + elements(api('kibo', { name }).elements);
+  $('#sim .portrait').innerHTML = portrait(name, api('kibo', { name }).elements);
 }
 setup('sim', {
   sync(f, changed) {
