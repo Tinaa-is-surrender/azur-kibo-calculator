@@ -27,7 +27,8 @@ test('탈것: 이름 파싱(줄바꿈·고정·한정어)과 속도 계산', () 
   // 중국 데이터 보정: 같은 이름의 서장 개체는 넥슨 값 그대로, 이동 방식이 둘이면 해당 방식만
   const bd = n => mountKibos().find(k => k.name === n).speed.비행;
   assert.deepEqual([bd('배추닭'), bd('배추닭 (서장)')], [450, 400]);
-  assert.deepEqual(mountKibos().find(k => k.name === '엘리뇽').speed, { 달리기: 850, 비행: 750 });
+  assert.deepEqual(mountKibos().find(k => k.name === '엘리뇽').speed, { 달리기: 850, 비행: 850 });
+  assert.deepEqual(mountKibos().find(k => k.name === '로일레').speed, { 달리기: 850, 비행: 850 });
   assert.deepEqual(mountKibos().find(k => k.name === '스타 만타').speed, { 비행: 600, 수영: 799.98 });
   const w2 = mountSpeed({ kibo: '프로스트 울프', riding: 2 }).variants[0];
   assert.deepEqual(w2.bands.at(-1).speed, [ Math.floor(800 * 1.094 * 1.1), 968 ]); // 승마술 2개 = 1.10배 합연산
@@ -63,7 +64,7 @@ test('순위: 탈것은 이동 방식별 속도 범위·평균, 하우징은 월
   const m = mountRanking();
   assert.ok(m.every(k => k.min <= k.mean && k.mean <= k.max));
   const fly = m.filter(k => k.mode === '비행').sort((a, b) => b.mean - a.mean);
-  assert.equal(fly[0].name, '활화룡');
+  assert.equal(fly[0].name, '로일레'); // 비행 기본 850 중 속도 고정 개체가 평균 보정값(1 미만) 개체보다 위
   const h = housingRanking({ worldLevel: 1 });
   assert.ok(h.length > 0 && h.every(r => r.min <= r.mean && r.mean <= r.max));
   assert.ok(housingRanking({ worldLevel: 0 }).error);
