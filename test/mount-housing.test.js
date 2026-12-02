@@ -24,6 +24,11 @@ test('탈것: 이름 파싱(줄바꿈·고정·한정어)과 속도 계산', () 
   assert.ok(w.probabilityAtLeast > 0 && w.probabilityAtLeast < 1);
   const pf = mountSpeed({ kibo: '팬텀플라이' }).variants[0];   // 넥슨 700 → 실측 기반 750 보정
   assert.ok(pf.base === 750 && pf.note.includes('700'));
+  // 중국 데이터 보정: 같은 이름의 서장 개체는 넥슨 값 그대로, 이동 방식이 둘이면 해당 방식만
+  const bd = n => mountKibos().find(k => k.name === n).speed.비행;
+  assert.deepEqual([bd('배추닭'), bd('배추닭 (서장)')], [450, 400]);
+  assert.deepEqual(mountKibos().find(k => k.name === '엘리뇽').speed, { 달리기: 850, 비행: 750 });
+  assert.deepEqual(mountKibos().find(k => k.name === '스타 만타').speed, { 비행: 600, 수영: 799.98 });
   const w2 = mountSpeed({ kibo: '프로스트 울프', riding: 2 }).variants[0];
   assert.deepEqual(w2.bands.at(-1).speed, [ Math.floor(800 * 1.094 * 1.1), 968 ]); // 승마술 2개 = 1.10배 합연산
   assert.equal(mountSpeed({ kibo: '스타 만타', mode: '수영' }).variants[0].bands[0].speed[0], Math.floor(799.98 * 0.92));
