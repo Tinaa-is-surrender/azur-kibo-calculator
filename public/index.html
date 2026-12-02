@@ -23,6 +23,7 @@
   <nav role="tablist" aria-label="메뉴" aria-orientation="vertical">
     <button role="tab" data-tab="dex" aria-selected="true">키보 도감</button>
     <button role="tab" data-tab="fdex">인자 사전</button>
+    <button role="tab" data-tab="egg">알 부화</button>
     <button role="tab" data-tab="sim">시뮬레이터</button>
     <button role="tab" data-tab="detail">상세 능력치</button>
     <button role="tab" data-tab="overall">종합 등급</button>
@@ -178,6 +179,20 @@
     <div class="card rank" id="mount-rank"><h2>속도 순위<span class="info" tabindex="0" role="img" aria-label="평균 속도 순(위의 승마술·탈것 스킬 선택 반영). 키보 이름을 누르면 위에서 자세히 봅니다." data-tip="평균 속도 순(위의 승마술·탈것 스킬 선택 반영). 키보 이름을 누르면 위에서 자세히 봅니다.">i</span></h2>
       <div class="filters"><label>이동 방식 <select name="mode"><option>달리기</option><option>비행</option><option>수영</option></select></label></div>
       <div class="scroll"></div></div>
+  </section>
+
+  <section id="egg" role="tabpanel" hidden>
+    <form class="filters">
+      <label>알 <input name="egg" list="find-egg" placeholder="알 이름 입력" autocomplete="off"></label>
+      <datalist id="find-egg"></datalist>
+      <label>목표 키보 <input name="kibo" list="find-eggkibo" placeholder="이름 입력" autocomplete="off"></label>
+      <datalist id="find-eggkibo"></datalist>
+      <label>개체 <select name="cond">
+        <option value="">상관없음</option><option>일반</option><option>이색</option><option>반짝</option><option>이색 반짝</option><option value="반짝 계열">반짝 전부 (이색·별빛 반짝 포함)</option><option>별빛</option><option>별빛 반짝</option>
+      </select></label>
+      <label>부화 횟수 <input name="n" type="number" min="1" max="10000" value="10"></label>
+    </form>
+    <div class="out"></div>
   </section>
 
   <section id="housing" role="tabpanel" hidden>

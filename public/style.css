@@ -42,6 +42,7 @@ nav button[aria-selected="true"]::after { transform: none; }
 nav button:focus-visible { outline-offset: -2px; }
 nav [data-tab="dex"] { --c: #007aff; }
 nav [data-tab="fdex"] { --c: #af52de; }
+nav [data-tab="egg"] { --c: #5e5ce6; }
 nav [data-tab="sim"] { --c: #34c759; }
 nav [data-tab="detail"] { --c: #ff9500; }
 nav [data-tab="overall"] { --c: #ffb800; }
@@ -306,3 +307,6 @@ form, .card { scroll-margin-top: 90px; } /* 고정 상단 바에 가리지 않�
 .elements { position: absolute; top: -10px; right: 7.5px; width: 34px; height: 29.6px; }
 .elements img { display: block; width: 34px; height: 29.6px; }
 .elements img + img { position: absolute; right: -8px; bottom: -5px; width: 20px; height: 17.4px; filter: drop-shadow(0 0 1.5px var(--surface-1)) drop-shadow(0 0 1px var(--surface-1)); }
+/* 알 부화 */
+#egg .link .sprite { margin-right: 4px; }
+tr.on td { background: color-mix(in srgb, var(--accent) 10%, transparent); }

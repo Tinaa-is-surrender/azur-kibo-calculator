@@ -224,6 +224,18 @@ function specialCard(s) {
       ${row('탑승', s.ride.length ? esc(s.ride.join(', ')) : '탈 수 없음')}${row('설명', esc(s.desc))}</tbody></table></div>` + skillCard(s.name, dexSkillLv, { pickable: true });
 }
 const WL = ['1', '2', '3', '4~7'];
+// 키보가 나오는 알: 확률 높은 순, 누르면 알 부화 탭으로
+const eggLinks = kibo => api('egg-kibo', { kibo }).rows.map(r => `<button type="button" class="link" data-egg="${esc(r.egg)}">${esc(r.egg)}</button> <span class="muted">${pct(r.base)}</span>`).join(', ');
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-egg], [data-dex]');
+  if (!b) return;
+  const [tab, field, value] = b.dataset.egg ? ['egg', 'egg', b.dataset.egg] : ['dex', 'name', b.dataset.dex];
+  const f = $(`#${tab} form`);
+  f.elements[field].value = value;
+  f.elements[field].dispatchEvent(new Event('change', { bubbles: true }));
+  history.replaceState(null, '', '#' + tab); openTab(tab); scrollTo(0, 0);
+});
+
 setup('dex', {
   sync() {},
   async run(v, out) {
@@ -246,7 +258,7 @@ setup('dex', {
       ${skillCard(k.name, dexSkillLv, { pickable: true })}
       <div class="card"><h2>획득 경로</h2><table><tbody>
         <tr><td>포획</td><td>${list(k.captureCategories.length ? k.captureCategories : k.sources.capture)}</td></tr>
-        <tr><td>알 부화</td><td>${list(k.sources.egg)}</td></tr></tbody></table></div>
+        <tr><td>알 부화</td><td>${k.sources.egg.length ? eggLinks(k.name) : list([])}</td></tr></tbody></table></div>
       <div class="card"><h2>선천 인자 후보</h2>
         ${k.fixedInnate.capture ? `<p>일반·정예 포획 시 금색 「${esc(k.fixedInnate.capture)}」 확정</p>` : ''}
         ${k.fixedInnate.hatch ? `<p>부화 시 금색 「${esc(k.fixedInnate.hatch)}」 확정 (알 종류에 따라)</p>` : ''}
@@ -256,6 +268,36 @@ setup('dex', {
       ${housingRows.length || k.fixedHousing.length ? `<div class="card"><h2>하우징 작업</h2>
         ${housingRows.length ? `<table><thead><tr><th>경로</th><th>작업</th>${WL.map(w => `<th>월드 ${w}</th>`).join('')}</tr></thead><tbody>${housingRows.map(r => `<tr>${r.map((c, i) => `<td class="${i > 1 ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}
         ${k.fixedHousing.length ? `<p>점수 고정 개체: ${k.fixedHousing.map(x => `${esc(x.condition)} — ${esc(x.works.join('·'))} ${esc(x.scores.join('/'))}점`).join(' / ')}</p>` : ''}</div>` : ''}`;
+  },
+});
+
+// ---- 알 부화 (중국 서버 클라이언트 설정값) ----
+$('#find-egg').innerHTML = [...meta.eggs].sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('');
+kiboList('eggkibo', meta.kibos.filter(n => api('egg-kibo', { kibo: n }).rows));
+const EGG_NOTE = '중국 서버 클라이언트 설정값(promilia.wiki, 2026-12-02 기준)입니다. 알 속 키보 구성은 넥슨 알 86종 모두 중국 자료와 같습니다.\n천장·알 특성·서버 보정은 반영되지 않은 기본 확률이며 실측값이 아닙니다.\n별빛 알의 별빛 반짝 비율, 부화 반짝이 안 되는 키보의 확률 재분배는 추정입니다.';
+const eggCols = n => ['1번에', `${n}번 안에 한 번 이상`, '50%까지', '90%까지'];
+const eggCells = r => [pct(r.p), pct(r.once), r.half ? `${r.half.toLocaleString()}개` : '-', r.most ? `${r.most.toLocaleString()}개` : '-'];
+setup('egg', {
+  sync() {},
+  async run(v, out) {
+    const egg = meta.eggs.includes(v.egg.trim()) ? v.egg.trim() : '', kibo = v.kibo.trim(), n = Math.min(10000, Math.max(1, Math.floor(Number(v.n)) || 10));
+    const parts = [];
+    if (kibo) {
+      const r = api('egg-kibo', { kibo, cond: v.cond, n });
+      parts.push(r.error ? `<div class="card muted">${esc(r.error)}</div>` : `<div class="card"><h2>${esc(kibo)}${v.cond ? ` · ${esc(v.cond === '반짝 계열' ? '반짝 전부' : v.cond)}` : ''} 나오는 알${info(EGG_NOTE)}</h2>
+        <table><thead><tr><th>알</th>${eggCols(n).map(c => `<th class="num">${c}</th>`).join('')}</tr></thead><tbody>
+        ${r.rows.map(x => `<tr${x.egg === egg ? ' class="on"' : ''}><td><button type="button" class="link" data-egg="${esc(x.egg)}">${esc(x.egg)}</button>${x.pity ? ` <span class="chip">${x.pity}번 안에 확정</span>` : ''}</td>${eggCells(x).map(c => `<td class="num">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    }
+    if (egg) {
+      const r = api('egg', { egg, cond: v.cond, n });
+      const common = r.rows.find(x => x.variants.일반 === undefined || Object.keys(x.variants).length > 2) ?? r.rows[0];
+      const chips = [`부화 ${r.hours}시간`, r.starlight && '별빛 개체 확정', r.noShiny && '반짝 없음', r.pity && `${r.pity.kibo} ${r.pity.within}번 안에 확정${r.pity.bothTypes ? ' (천장 적용형)' : ''}`].filter(Boolean);
+      parts.push(`<div class="card"><h2>${esc(egg)}${info(EGG_NOTE)}</h2><div class="pills">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>
+        <p class="muted">개체 종류: ${Object.entries(common.variants).map(([k, p]) => `${esc(k)} ${pct(p)}`).join(' · ')}</p>
+        <table><thead><tr><th>키보</th>${eggCols(n).map(c => `<th class="num">${c}</th>`).join('')}</tr></thead><tbody>
+        ${r.rows.map(x => `<tr${x.kibo === kibo ? ' class="on"' : ''}><td><button type="button" class="link" data-dex="${esc(x.kibo)}">${sprite(x.kibo, 32)} ${esc(x.kibo)}</button>${x.variants.반짝 === undefined && !x.variants['별빛 반짝'] && !r.noShiny ? ' <span class="chip">부화 반짝 없음</span>' : ''}</td>${eggCells(x).map(c => `<td class="num">${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+    }
+    out.innerHTML = parts.join('') || '<div class="card muted">알을 고르면 나오는 키보와 확률을, 목표 키보를 고르면 그 키보가 나오는 알을 확률순으로 보여 줍니다.</div>';
   },
 });
 
