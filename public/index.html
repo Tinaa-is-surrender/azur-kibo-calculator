@@ -105,13 +105,15 @@
           <div class="filters defense"><label>적 방어율 (%) <input name="defense" type="number" min="0" max="99" step="0.1"></label><span class="info" tabindex="0" role="img" aria-label="적 방어력이 피해를 줄이는 비율입니다(방어 관통을 적용하기 전). 아래에서 적과 레벨을 고르면 키보 레벨에 맞춰 계산하고, 숫자를 직접 넣을 수도 있습니다: 적 방어력 ÷ (500 + 5 × 키보 레벨 + 적 방어력)" data-tip="적 방어력이 피해를 줄이는 비율입니다(방어 관통을 적용하기 전). 아래에서 적과 레벨을 고르면 키보 레벨에 맞춰 계산하고, 숫자를 직접 넣을 수도 있습니다: 적 방어력 ÷ (500 + 5 × 키보 레벨 + 적 방어력)">i</span></div>
           <div class="filters defense"><label>적 <input name="enemy" list="enemy-list" placeholder="이름 검색" autocomplete="off"></label><datalist id="enemy-list"></datalist><label>레벨 <input name="enemyLevel" type="number" min="1" max="110"></label></div>
           <div class="pills presets" role="group" aria-label="빠른 선택"></div>
+          <div class="filters defense"><label>방어력 감소 (%) <span class="cuts"><input name="cut" type="number" min="0" max="100" step="0.1" placeholder="0" aria-label="방어력 감소 1"><button type="button" class="add-cut" aria-label="방어력 감소 칸 추가">+</button></span></label><span class="info" tabindex="0" role="img" aria-label="캐릭터 스킬 등으로 적의 방어력을 낮추는 효과입니다. 여러 개는 더해서 적용합니다(최대 100%)." data-tip="캐릭터 스킬 등으로 적의 방어력을 낮추는 효과입니다. 여러 개는 더해서 적용합니다(최대 100%).">i</span></div>
+          <p class="cut-rate" hidden></p>
         </div>
         <div class="out"></div>
       </div>
       <aside class="palette card" aria-label="인자 목록">
         <h2>인자 목록<span class="info" tabindex="0" role="img" aria-label="등급을 고른 뒤 왼쪽으로 끌어 놓거나 눌러서 넣습니다. 넣은 칸을 누르면 빠집니다. 같은 인자도 등급이 다르면 함께 넣을 수 있습니다." data-tip="등급을 고른 뒤 왼쪽으로 끌어 놓거나 눌러서 넣습니다. 넣은 칸을 누르면 빠집니다. 같은 인자도 등급이 다르면 함께 넣을 수 있습니다.">i</span></h2>
         <div class="filters find"><label>인자 검색 <input type="search" placeholder="이름 또는 효과" autocomplete="off"></label></div>
-        <div class="filters"><label class="check"><input name="advanced" type="checkbox"> 고급 기능</label><span class="info" tabindex="0" role="img" aria-label="피해 +N%는 참고용입니다. 공격력·치명타·속성 피해·방어 관통처럼 늘 적용되는 것만 계산합니다.&#10;조건부 효과, 파티 버프, 각인, 쿨타임, 초월 횟수처럼 전투의 흐름에 따라 달라지는 것은 빠져 있으니 직접 감안해 주세요.&#10;초월 강도는 초월 피해를 주는 키보의 초월 피해에만 반영합니다. 버프·치유 키보는 이 숫자로 비교할 수 없습니다." data-tip="피해 +N%는 참고용입니다. 공격력·치명타·속성 피해·방어 관통처럼 늘 적용되는 것만 계산합니다.&#10;조건부 효과, 파티 버프, 각인, 쿨타임, 초월 횟수처럼 전투의 흐름에 따라 달라지는 것은 빠져 있으니 직접 감안해 주세요.&#10;초월 강도는 초월 피해를 주는 키보의 초월 피해에만 반영합니다. 버프·치유 키보는 이 숫자로 비교할 수 없습니다.">i</span></div>
+        <div class="filters"><label class="check"><input name="advanced" type="checkbox"> 고급 기능 <span class="chip exp">experimental</span></label><span class="info" tabindex="0" role="img" aria-label="실험 중인 기능이라 정확하지 않을 수 있습니다.&#10;피해 +N%는 참고용입니다. 공격력·치명타·속성 피해·방어 관통처럼 늘 적용되는 것만 계산합니다.&#10;조건부 효과, 파티 버프, 각인, 쿨타임, 초월 횟수처럼 전투의 흐름에 따라 달라지는 것은 빠져 있으니 직접 감안해 주세요.&#10;초월 강도는 초월 피해를 주는 키보의 초월 피해에만 반영합니다. 버프·치유 키보는 이 숫자로 비교할 수 없습니다." data-tip="실험 중인 기능이라 정확하지 않을 수 있습니다.&#10;피해 +N%는 참고용입니다. 공격력·치명타·속성 피해·방어 관통처럼 늘 적용되는 것만 계산합니다.&#10;조건부 효과, 파티 버프, 각인, 쿨타임, 초월 횟수처럼 전투의 흐름에 따라 달라지는 것은 빠져 있으니 직접 감안해 주세요.&#10;초월 강도는 초월 피해를 주는 키보의 초월 피해에만 반영합니다. 버프·치유 키보는 이 숫자로 비교할 수 없습니다.">i</span></div>
         <div class="pills all"></div>
         <div class="pills types" role="group" aria-label="인자 종류"></div>
         <hr>

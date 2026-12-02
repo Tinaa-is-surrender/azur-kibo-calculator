@@ -32,7 +32,8 @@ h2 { font-size: 17px; font-weight: 600; margin: 0 0 10px; }
 
 /* 메뉴: 왼쪽 세로 목록(좁은 화면에서는 ☰를 누르면 왼쪽에서 나온다) */
 .shell { display: grid; grid-template-columns: 156px minmax(0, 1fr); width: 100%; }
-nav { position: sticky; top: 83px; align-self: start; height: calc(100vh - 83px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 20px 0; border-right: 1px solid var(--line); }
+.shell::before { content: ""; } /* 고정된 메뉴 자리 */
+nav { position: fixed; left: 0; top: 83px; width: 156px; height: calc(100vh - 83px); z-index: 4; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding: 20px 0; border-right: 1px solid var(--line); }
 nav button { position: relative; flex: none; border: 0; background: none; color: var(--text-secondary); padding: 10px 16px 10px 24px; font: inherit; font-size: 15px; text-align: left; cursor: pointer; transition: color .15s; }
 nav button:hover { color: var(--text-primary); }
 /* 고른 메뉴: 오른쪽에 메뉴마다 다른 색의 세로선 */
@@ -188,7 +189,7 @@ form, .card { scroll-margin-top: 90px; } /* 고정 상단 바에 가리지 않�
 .palette .find { position: sticky; top: 0; z-index: 1; background: var(--surface-1); border-radius: 0; }
 .palette h2, .palette p { margin: 0; }
 .palette .filters, .adv .filters { padding: 0; background: none; }
-.palette .find.find { padding: 4px 0 8px; }
+.palette .find.find { padding: 4px 0 8px; background: var(--surface-1); } /* 내려도 아래 카드가 비치지 않게 */
 .palette .filters label { flex: 1; }
 .palette .say:empty { display: none; }
 .palette hr, #fdex hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--line); }
@@ -283,7 +284,7 @@ form, .card { scroll-margin-top: 90px; } /* 고정 상단 바에 가리지 않�
 @container (min-width: 740px) {
   .adv { position: absolute; top: 16px; right: 16px; width: 266px; margin: 0; padding: 0; background: none; }
 }
-@container (min-width: 860px) {
+@container (min-width: 920px) {
   .adv { width: 380px; }
 }
 @container (min-width: 1000px) {
@@ -310,3 +311,11 @@ form, .card { scroll-margin-top: 90px; } /* 고정 상단 바에 가리지 않�
 /* 알 부화 */
 #egg .link .sprite { margin-right: 4px; }
 tr.on td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+/* 방어력 감소 칸: + 로 늘린다 */
+.adv .cuts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adv .cuts input { width: 72px; height: 32px; padding: 4px 10px; }
+.adv .add-cut { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--fill); color: var(--accent); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.adv .cut-rate { margin: 0; padding-left: calc(var(--label) + 8px); font-size: 13px; font-weight: 600; }
+/* 실험적 표시 */
+.chip.exp { background: none; border: 1px solid var(--text-secondary); color: var(--text-secondary); font-size: 11px; padding: 0 6px; }
+.chip.exp::before { display: none; }

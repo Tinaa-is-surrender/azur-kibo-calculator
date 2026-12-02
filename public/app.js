@@ -92,6 +92,7 @@ function setup(id, { sync, run }) {
   form.addEventListener('input', e => { if (e.target.list) sync(form, e.target.name); if (e.target.type === 'number' || e.target.list) go(); });
   form.addEventListener('submit', e => e.preventDefault());
   sync(form, null); go();
+  return go;
 }
 
 // 도감번호(중국 서버 기준) 순서. '12A' 같은 변형은 원래 번호 바로 뒤, 번호 없는 이름은 맨 뒤 가나다순
@@ -464,12 +465,13 @@ function placeFactor(name, at) {
 }
 const removeFactor = name => { const i = slotNames().indexOf(name); if (i >= 0) setSlots({ [i]: '' }); };
 // 지금 입력값으로 인자만 바꿔 계산
-function simCall(factors) {
+function simParams(factors) {
   const v = values(simForm), wm = wmSum(curKibo, Number(v.wonmaek) || 0);
   const add = s => BONUS.reduce((t, [, k]) => t + (Number(v[`${k}-${s}`]) || 0), 0) + (wm[s] ?? 0);
   const extra = ['공격력', '방어력', 'HP', '초월 강도', '강인성 파괴치'].map(add).concat(Math.round((wm.치명타율 ?? 0) * 100)).join(','); // lib/simulator.js EXTRA_STATS 순서
-  return api('simulate', { kibo: curKibo, level: v.level, grades: meta.detail.stats.slice(0, 6).map(s => v['grade-' + s]).join(','), factors: factors.filter(Boolean).join('|'), extra });
+  return { kibo: curKibo, level: v.level, grades: meta.detail.stats.slice(0, 6).map(s => v['grade-' + s]).join(','), factors: factors.filter(Boolean).join('|'), extra };
 }
+const simCall = factors => api('simulate', simParams(factors));
 const simSkillLv = () => 1 + WM.slice(0, Number(simForm.elements.wonmaek.value) || 0).reduce((t, w) => t + w.skill, 0); // 원맥 강화로 오른 스킬 레벨
 // ---- 고급 기능(기본 꺼짐): 적 방어율, 인자별 피해 증가, 효율순 ----
 let advanced = localStorage.getItem('advanced') === '1';
@@ -480,11 +482,19 @@ const field = n => adv.querySelector(`[name=${n}]`);
 const okLevel = x => Number.isInteger(x) && x >= 1 && x <= ENEMY_MAX;
 const rateFor = e => defenseRateOf(enemyDefense(meta.enemies.monsters[e.monster].coef, e.level), Math.min(100, Math.max(1, Number(simForm.elements.level.value) || 1)));
 const okRate = x => x.value !== '' && Number(x.value) >= 0 && Number(x.value) <= 99;
-const defenseRate = () => (enemy ? rateFor(enemy) : okRate(field('defense')) ? Number(field('defense').value) / 100 : rateFor(meta.enemies.list[0]));
+const baseRate = () => (enemy ? rateFor(enemy) : okRate(field('defense')) ? Number(field('defense').value) / 100 : rateFor(meta.enemies.list[0]));
+// 방어력 감소(여러 개는 합산, 최대 100%)는 방어력에 곱해진다 → 방어율로는 R(1-c) / (1-Rc)
+const cutTotal = () => Math.min(1, [...adv.querySelectorAll('[name=cut]')].reduce((t, x) => t + Math.max(0, Number(x.value) || 0), 0) / 100);
+const defenseRate = () => { const R = baseRate(), c = cutTotal(); return R * (1 - c) / (1 - R * c); };
 // 목록에는 나오는 곳을 괄호로 붙인다: '라자킹 (보스 1.15) (필드, 던전)'
 const enemyLabel = n => `${n} (${meta.enemies.monsters[n].at})`;
 const enemyByLabel = Object.fromEntries(Object.keys(meta.enemies.monsters).flatMap(n => [[n, n], [enemyLabel(n), n]]));
 $('#enemy-list').innerHTML = Object.keys(meta.enemies.monsters).map(n => `<option value="${esc(enemyLabel(n))}">`).join('');
+// 고급 기능의 피해 지수(일반·초월)
+function damageOf(r) {
+  const skills = meta.skills[DEX[curKibo]]?.skills ?? [];
+  return damageIndex(r, { element: meta.skills[DEX[curKibo]].element, defense: defenseRate(), passive: alwaysOn(skills), overCrit: wmSum(curKibo, Number(simForm.elements.wonmaek.value) || 0)['초월 치명타율'] ?? 0, over: overElement(skills) });
+}
 // 지금 조합에 그 인자를 더했을 때(칸이 없거나 이미 있으면 null): 버프 증가(%p)와, 고급 기능이면 피해 증가. 같은 상태에서는 한 번만 계산한다
 let gainKey = '', gainCache = new Map();
 function factorGain(name) {
@@ -495,7 +505,7 @@ function factorGain(name) {
     if (r.error) return null;
     const by = Object.fromEntries(r.stats.map(s => [s.stat, s])), scales = skills.flatMap(s => s.scales ?? []);
     return { buff: scales.length ? scaleNow(scales[0], lv, by).value : null,
-      dmg: advanced && damageIndex(r, { element: meta.skills[DEX[curKibo]].element, defense: defenseRate(), passive: alwaysOn(skills), overCrit: wmSum(curKibo, Number(simForm.elements.wonmaek.value) || 0)['초월 치명타율'] ?? 0, over: overElement(skills) }) };
+      dmg: advanced && damageOf(r) };
   };
   if (key !== gainKey) { gainKey = key; gainCache = new Map([['', measure(now)]]); }
   if (!gainCache.has(name)) {
@@ -515,7 +525,10 @@ function drawAdvanced() {
   if (!advanced) return;
   // 입력 중인 칸은 건드리지 않는다
   const put = (n, v) => { const x = field(n); if (x !== document.activeElement) x.value = v; };
-  if (enemy) put('defense', (defenseRate() * 100).toFixed(1));
+  if (enemy) put('defense', (baseRate() * 100).toFixed(1));
+  const cr = adv.querySelector('.cut-rate');
+  cr.hidden = !cutTotal();
+  cr.textContent = `방어력 감소 ${+(cutTotal() * 100).toFixed(1)}% 적용 → 방어율 ${(defenseRate() * 100).toFixed(1)}%`;
   put('enemy', enemy ? enemyLabel(enemy.monster) : '');
   put('enemyLevel', enemy?.level ?? '');
   adv.querySelector('.presets').innerHTML = `<span class="muted">${esc(meta.enemies.stage)}</span>` + meta.enemies.list.map((e, i) => `<button type="button" data-def="${i}" aria-pressed="${e.monster === enemy?.monster && e.level === enemy?.level}">${esc(e.name)} ${e.level}</button>`).join('');
@@ -558,6 +571,7 @@ for (const el of [palette, adv]) el.addEventListener('input', e => {
   if (t.name === 'enemyLevel' && okLevel(Number(t.value))) enemy = { ...(enemy ?? meta.enemies.list[0]), level: Number(t.value) };
   if (t.name === 'advanced') { advanced = t.checked; try { localStorage.setItem('advanced', advanced ? '1' : '0'); } catch { /* 저장 못 해도 이번에는 켜진다 */ } }
   drawFactors();
+  if (t.type !== 'search') rerunSim(); // 결과의 최종 피해 카드
 });
 // 비우거나 잘못 넣고 나가면 기본 적으로 되돌린다
 for (const el of [palette, adv]) el.addEventListener('change', e => {
@@ -565,12 +579,17 @@ for (const el of [palette, adv]) el.addEventListener('change', e => {
   if (t.name === 'defense' && !okRate(t)) enemy = { ...meta.enemies.list[0] };
   if (t.name === 'enemy') t.value = enemy ? enemyLabel(enemy.monster) : '';
   if (t.name === 'enemyLevel' && Number(t.value) !== enemy?.level) t.value = enemy?.level ?? '';
-  if (['defense', 'enemy', 'enemyLevel'].includes(t.name)) drawFactors();
+  if (['defense', 'enemy', 'enemyLevel'].includes(t.name)) { drawFactors(); rerunSim(); }
 });
 for (const el of [palette, adv]) el.addEventListener('click', e => {
   const b = e.target.closest('button'), card = e.target.closest('.fcard');
   if (e.target.closest('.info')) return;
-  if (b?.dataset.def) { enemy = { ...meta.enemies.list[b.dataset.def] }; drawFactors(); adv.querySelector(`[data-def="${b.dataset.def}"]`).focus(); return; }
+  if (b?.classList.contains('add-cut')) {
+    const all = adv.querySelectorAll('[name=cut]');
+    if (all.length < 6) { const x = all[0].cloneNode(); x.value = ''; x.setAttribute('aria-label', `방어력 감소 ${all.length + 1}`); b.before(x); x.focus(); }
+    return;
+  }
+  if (b?.dataset.def) { enemy = { ...meta.enemies.list[b.dataset.def] }; drawFactors(); rerunSim(); adv.querySelector(`[data-def="${b.dataset.def}"]`).focus(); return; }
   if (b?.dataset.sort) { pick.sort = !pick.sort; drawFactors(); palette.querySelector('[data-sort]').focus(); return; }
   const sel = clickPill(pick, b);
   if (sel) { drawFactors(); palette.querySelector(sel)?.focus(); }
@@ -653,7 +672,7 @@ function switchKibo(name) {
   if (innate.length === 1) slotInput(0).value = innate[0].name;
   $('#sim .portrait').innerHTML = portrait(name, api('kibo', { name }).elements);
 }
-setup('sim', {
+const rerunSim = setup('sim', {
   sync(f, changed) {
     if (changed && changed !== 'kibo') return;
     const q = f.kibo.value.trim();
@@ -677,7 +696,12 @@ setup('sim', {
     if (wm['초월 치명타율']) { const e = others.find(o => o.name === '초월 치명타율'); if (e) e.value = Math.round((e.value + wm['초월 치명타율']) * 100) / 100; else others.push({ name: '초월 치명타율', unit: '%', value: wm['초월 치명타율'] }); }
     const conditional = r.effects.filter(e => e.effect && (e.applied === null || e.conditional)).map(e => ({ name: e.name, effect: e.conditional ?? e.effect }));
     const skillLv = simSkillLv();
-    out.innerHTML = `<div class="card"><h2>${esc(r.kibo)} · Lv.${r.level} 보관 상태 능력치</h2>
+    // 고급 기능: 인자가 하나도 없을 때와 비교한 피해 배율
+    const dmg = advanced && damageOf(r), bare = dmg && simCall([]), base = bare && !bare.error && damageOf(bare);
+    const ratio = (a, b) => (a && b ? `×${(a / b).toFixed(2)}` : null);
+    const dmgCard = base ? `<div class="card"><h2>최종 피해${info('인자가 하나도 없을 때와 비교한 피해 배율입니다. 공격력·치명타·속성 피해·방어 관통·지금 고른 적의 방어율처럼 늘 적용되는 것만 계산하고, 조건부 효과·파티 버프·스킬 배율은 빠집니다. 초월 피해는 초월 피해를 주는 키보만 나옵니다.')}</h2>
+      <div class="hero">${ratio(dmg.normal, base.normal)}</div><div>인자가 없을 때 대비${dmg.over ? ` · 초월 피해 <b>${ratio(dmg.over, base.over)}</b>` : ''}</div></div>` : '';
+    out.innerHTML = `${dmgCard}<div class="card"><h2>${esc(r.kibo)} · Lv.${r.level} 보관 상태 능력치</h2>
       <table><thead><tr><th>능력치</th><th>레벨 기본값</th><th>종족값</th><th>잠재력</th><th>수치</th><th>인자 보정</th>${anyDex ? '<th>보너스</th><th>최종</th>' : ''}</tr></thead><tbody>
       ${order.map(n => by[n]).map(s => `<tr><td>${s.stat}</td><td class="num">${s.levelBase?.toLocaleString() ?? ''}</td>
         <td class="num">${s.species === undefined ? '' : s.percent ? (s.species / 100).toFixed(2) + '%' : '×' + +(s.species / 10000).toFixed(4)}</td>
