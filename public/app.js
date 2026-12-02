@@ -1,7 +1,7 @@
 // 화면: 탭별 폼 → 계산(lib, 브라우저에서 실행) → 결과 렌더링. 외부 라이브러리 없음. GitHub Pages 같은 정적 호스팅용.
 import { handlers, DATA_FILES } from './lib/api.js';
 import { preload } from './lib/data.js';
-import { perLevel, scaleNow, healNow } from './lib/buffs.js';
+import { perLevel, scaleNow, healNow, stepOf, stepUnit, reachOf } from './lib/buffs.js';
 import { damageIndex, defenseRateOf, enemyDefense, alwaysOn, overElement } from './lib/damage.js';
 import { putFactor, swapFactor, tidyFactors } from './lib/factor-slots.js';
 const $ = (s, el = document) => el.querySelector(s);
@@ -170,10 +170,18 @@ const kiboHint = out => (out.innerHTML = '<div class="card muted">키보 이름�
 
 // ---- 스킬(도감·시뮬레이터 공통) ----
 const SKILL_MAX = 5;
-const skillText = (s, lv) => esc(s.text).replace(/\{(\d+)\}/g, (_, i) => `<b>${perLevel(s.v, lv)[i]}</b>`).replace(/\. /g, '.<br>');
+// 설명의 "100pt당 +1.6%, 최대 3.8%"는 반올림된 값 → 원본 설정값(stepOf, 보정된 cap)으로 바꿔 쓴다
+const exactStep = (s, lv) => (m, stat, unit, sign, shown, capShown) => {
+  const c = s.scales?.find(c => stat.endsWith(c.stat));
+  if (!c) return m;
+  const step = +(stepOf(c, lv) * unit / stepUnit(c)).toFixed(4), cap = perLevel(c.cap, lv);
+  return `기본 ${stat} ${m.match(/\d+(?:pt|%)당/)[0]} 추가 ${sign}<b>${step}</b>%${capShown === undefined ? '' : `, 최대 <b>${cap}</b>%`}`;
+};
+const skillText = (s, lv) => esc(s.text).replace(/\{(\d+)\}/g, (_, i) => `<b>${perLevel(s.v, lv)[i]}</b>`)
+  .replace(/기본 ([^,<]*?) (\d+)(?:pt|%)당 추가 ([+-])(?:<b>)?([\d.]+)(?:<\/b>)?%(?:, 최대 (?:<b>)?([\d.]+)(?:<\/b>)?%)?/g, exactStep(s, lv)).replace(/\. /g, '.<br>');
 const statText = (stat, x) => (stat === '치명타율' ? `${+(x / 100).toFixed(2)}%` : Math.round(x).toLocaleString());
 // 도감: 비례 효과가 최대가 되는 능력치
-const scaleText = (c, lv) => `<div class="scale">최대 ${perLevel(c.cap, lv)}% · ${c.stat} ${statText(c.stat, c.reach * (c.stat === '치명타율' ? 100 : 1))}에서 도달</div>`;
+const scaleText = (c, lv) => `<div class="scale">최대 ${perLevel(c.cap, lv)}% · ${c.stat} ${statText(c.stat, reachOf(c, lv) * (c.stat === '치명타율' ? 100 : 1))}에서 도달</div>`;
 // 시뮬레이터: 지금 능력치로 주는 버프와 회복·보호막
 function buffCard(name, lv, stats) {
   const rows = (meta.skills[DEX[name]]?.skills ?? []).flatMap(s => {
@@ -509,13 +517,15 @@ function factorGain(name) {
   };
   if (key !== gainKey) { gainKey = key; gainCache = new Map([['', measure(now)]]); }
   if (!gainCache.has(name)) {
-    const next = now.includes(name) ? null : putFactor(now, name, undefined, kindOf), a = gainCache.get(''), b = next && measure(next);
-    gainCache.set(name, a && b ? { buff: a.buff === null ? 0 : b.buff - a.buff, normal: a.dmg ? b.dmg.normal / a.dmg.normal - 1 : null, over: a.dmg?.over ? b.dmg.over / a.dmg.over - 1 : null } : null);
+    // 이미 넣은 인자는 빼 보고 그 몫을 잰다(효율순에서 제자리를 지키게, 카드에는 표시하지 않음)
+    const used = now.includes(name), next = used ? now.map(x => (x === name ? '' : x)) : putFactor(now, name, undefined, kindOf);
+    const cur = gainCache.get(''), alt = next && measure(next), [a, b] = used ? [alt, cur] : [cur, alt];
+    gainCache.set(name, a && b ? { used, buff: a.buff === null ? 0 : b.buff - a.buff, normal: a.dmg ? b.dmg.normal / a.dmg.normal - 1 : null, over: a.dmg?.over ? b.dmg.over / a.dmg.over - 1 : null } : null);
   }
   return gainCache.get(name);
 }
 function gainText(g) {
-  if (!g) return '';
+  if (!g || g.used) return '';
   const one = (label, x, unit, min) => (x !== null && Math.abs(x) >= min ? `<span class="gain${x < 0 ? ' down' : ''}">${label} ${x > 0 ? '+' : ''}${x.toFixed(1)}${unit}</span>` : '');
   return [one('버프', g.buff, '%p', 0.05), one('피해', g.normal === null ? null : g.normal * 100, '%', 0.05), one('초월 피해', g.over === null ? null : g.over * 100, '%', 0.05)].filter(Boolean).join(' ');
 }

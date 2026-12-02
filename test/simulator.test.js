@@ -211,3 +211,17 @@ test('버프 수치: 팬텀플라이 초월 강도 1472 → 26.5%, 1500에서 27
   assert.equal(scaleNow(c, 5, { '초월 강도': { value: 100, final: 1500 } }).value, 27);
   assert.equal(healNow({ stat: 'HP', pct: [3.4, 6.8] }, 2, { HP: { value: 10000 } }), 680);
 });
+
+test('스킬 수치 보정: 원본 설정값이 다른 것만 덮어쓰고 원본 파일은 그대로', async () => {
+  const { scaleNow, stepOf, reachOf, withExact } = await import('../lib/buffs.js');
+  const raw = load('kibo-skills', 'manual').kibos, fixed = withExact(raw, load('skill-exact', 'manual').kibos);
+  const sc = (k, dex) => k[dex].skills.find(s => s.scales).scales[0];
+  assert.equal(+stepOf(sc(fixed, '171'), 5).toFixed(4), 1.62); // 설명은 1.6
+  assert.equal(stepOf(sc(fixed, '4'), 3), 0.2269); // 상한·도달치로 계산하면 0.22692…
+  assert.equal(sc(fixed, '41').cap[2], 3.77); assert.equal(sc(raw, '41').cap[2], 3.8);
+  const ice = sc(fixed, '198');
+  assert.deepEqual([ice.base[0], stepOf(ice, 1)], [0.5, 0.1467]); assert.equal(sc(raw, '198').base[0], 0);
+  assert.equal(+reachOf(ice, 1).toFixed(2), 1499.66);
+  assert.equal(scaleNow(ice, 1, { '초월 강도': { value: 0 } }).value, 0.5);
+  assert.equal(fixed['12'], raw['12']); // 보정 없는 키보는 같은 객체
+});
