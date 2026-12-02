@@ -61,3 +61,9 @@ test('속성 그림: 모든 속성에 파일이 있다', async () => {
   for (const n of kiboNames()) assert.ok(kiboInfo(n).elements.length, `${n} 속성 없음`);
   for (const e of all) assert.ok(files[e] && existsSync(new URL(`../public/elements/${files[e]}.webp`, import.meta.url)), e);
 });
+
+test('시뮬레이터 기본값: 원맥 강화는 마지막 칸, 레벨 80', () => {
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.match(html, new RegExp(`name="wonmaek" value="${load('wonmaek', 'manual').steps.length}"`));
+  assert.match(html, /<label>레벨 <input name="level" type="number" min="1" max="100" value="80">/);
+});

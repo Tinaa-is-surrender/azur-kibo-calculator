@@ -367,7 +367,7 @@ const FACTOR_SLOTS = ['선천', ...[1, 2, 3, 4, 5, 6, 7].map(n => `추가 ${n}`)
   f.querySelector('.bonus').innerHTML = BONUS.map(([t, k, ss]) => ss.map(s => `<label>${t} ${s} <input name="${k}-${s}" type="number" min="0" placeholder="0"></label>`).join('')).join('<div class="break"></div>');
 }
 
-const simForm = $('#sim form'), palette = $('#sim .palette');
+const simForm = $('#sim form'), palette = $('#sim .palette'), adv = $('#sim .adv');
 let curKibo = null; // 지금 계산 중인 키보(검색칸은 누르면 비워지므로 따로 둔다)
 let dirty = false;  // 이 키보를 고른 뒤 값을 바꿨는지 → 다른 키보로 넘어갈 때 최근 칸에 남긴다
 let pushRecent = () => {};
@@ -434,7 +434,7 @@ let advanced = localStorage.getItem('advanced') === '1';
 // 적(이름·레벨)을 고르면 키보 레벨로 방어율을 계산하고, 방어율을 직접 넣으면(enemy = null) 그 값을 쓴다. 100%면 피해가 0이라 비교할 수 없으므로 99까지
 const ENEMY_MAX = 110;
 let enemy = { ...meta.enemies.list[0] };
-const field = n => palette.querySelector(`[name=${n}]`);
+const field = n => adv.querySelector(`[name=${n}]`);
 const okLevel = x => Number.isInteger(x) && x >= 1 && x <= ENEMY_MAX;
 const rateFor = e => defenseRateOf(enemyDefense(meta.enemies.monsters[e.monster].coef, e.level), Math.min(100, Math.max(1, Number(simForm.elements.level.value) || 1)));
 const okRate = x => x.value !== '' && Number(x.value) >= 0 && Number(x.value) <= 99;
@@ -469,15 +469,14 @@ function gainText(g) {
 }
 function drawAdvanced() {
   palette.querySelector('[name=advanced]').checked = advanced;
-  palette.querySelector('.adv').hidden = !advanced;
+  adv.hidden = !advanced;
   if (!advanced) return;
   // 입력 중인 칸은 건드리지 않는다
   const put = (n, v) => { const x = field(n); if (x !== document.activeElement) x.value = v; };
   if (enemy) put('defense', (defenseRate() * 100).toFixed(1));
   put('enemy', enemy ? enemyLabel(enemy.monster) : '');
   put('enemyLevel', enemy?.level ?? '');
-  palette.querySelector('.presets').innerHTML = `<span class="muted">${esc(meta.enemies.stage)}</span>` + meta.enemies.list.map((e, i) => `<button type="button" data-def="${i}" aria-pressed="${e.monster === enemy?.monster && e.level === enemy?.level}">${esc(e.name)} ${e.level}</button>`).join('');
-  palette.querySelector('[data-sort]').setAttribute('aria-pressed', pick.sort);
+  adv.querySelector('.presets').innerHTML = `<span class="muted">${esc(meta.enemies.stage)}</span>` + meta.enemies.list.map((e, i) => `<button type="button" data-def="${i}" aria-pressed="${e.monster === enemy?.monster && e.level === enemy?.level}">${esc(e.name)} ${e.level}</button>`).join('');
 }
 function drawFactors() {
   drawAdvanced(); // 키보 레벨이 바뀌면 방어율도 바뀐다
@@ -489,7 +488,7 @@ function drawFactors() {
       : `<button type="button" class="fslot" data-i="${i}" aria-label="${t} 칸 비어 있음, 인자 목록으로 가기"><span class="muted">${t}</span></button>`;
   }).join('');
   const rows = pillRows(pick, kibo ? factorDict.filter(canHave) : factorDict); // 이 키보에 해당 인자가 없는 분류는 감춘다
-  palette.querySelector('.all').innerHTML = rows.all;
+  palette.querySelector('.all').innerHTML = rows.all + (advanced ? `<button type="button" data-sort="1" aria-pressed="${!!pick.sort}">효율순</button>` : '');
   palette.querySelector('.types').innerHTML = rows.types;
   palette.querySelector('.effects').innerHTML = rows.effects;
   const list = palette.querySelector('.flist');
@@ -509,9 +508,9 @@ function drawFactors() {
   list.innerHTML = cards || '<p class="muted">조건에 맞는 인자가 없습니다.</p>';
   if (sel) list.querySelector(sel)?.focus();
 }
-palette.addEventListener('input', e => {
+for (const el of [palette, adv]) el.addEventListener('input', e => {
   const t = e.target;
-  if (t.type === 'search') pick.q = t.value;
+  if (t.type === 'search') { pick.q = t.value; palette.scrollTop = 0; }
   if (t.name === 'defense') enemy = null;
   if (t.name === 'enemy' && Object.hasOwn(enemyByLabel, t.value.trim())) enemy = { level: okLevel(Number(field('enemyLevel').value)) ? Number(field('enemyLevel').value) : meta.enemies.list[0].level, monster: enemyByLabel[t.value.trim()] };
   if (t.name === 'enemyLevel' && okLevel(Number(t.value))) enemy = { ...(enemy ?? meta.enemies.list[0]), level: Number(t.value) };
@@ -519,18 +518,18 @@ palette.addEventListener('input', e => {
   drawFactors();
 });
 // 비우거나 잘못 넣고 나가면 기본 적으로 되돌린다
-palette.addEventListener('change', e => {
+for (const el of [palette, adv]) el.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'defense' && !okRate(t)) enemy = { ...meta.enemies.list[0] };
   if (t.name === 'enemy') t.value = enemy ? enemyLabel(enemy.monster) : '';
   if (t.name === 'enemyLevel' && Number(t.value) !== enemy?.level) t.value = enemy?.level ?? '';
   if (['defense', 'enemy', 'enemyLevel'].includes(t.name)) drawFactors();
 });
-palette.addEventListener('click', e => {
+for (const el of [palette, adv]) el.addEventListener('click', e => {
   const b = e.target.closest('button'), card = e.target.closest('.fcard');
   if (e.target.closest('.info')) return;
-  if (b?.dataset.def) { enemy = { ...meta.enemies.list[b.dataset.def] }; drawFactors(); palette.querySelector(`[data-def="${b.dataset.def}"]`).focus(); return; }
-  if (b?.dataset.sort) { pick.sort = !pick.sort; drawFactors(); return; }
+  if (b?.dataset.def) { enemy = { ...meta.enemies.list[b.dataset.def] }; drawFactors(); adv.querySelector(`[data-def="${b.dataset.def}"]`).focus(); return; }
+  if (b?.dataset.sort) { pick.sort = !pick.sort; drawFactors(); palette.querySelector('[data-sort]').focus(); return; }
   const sel = clickPill(pick, b);
   if (sel) { drawFactors(); palette.querySelector(sel)?.focus(); }
   else if (card) (card.classList.contains('used') ? removeFactor : placeFactor)(card.dataset.f);
@@ -605,8 +604,11 @@ function switchKibo(name) {
   FACTOR_SLOTS.forEach((_, i) => { slotInput(i).value = ''; });
   Object.assign(pick, { type: '', effect: '', q: '', grade: new Map() });
   palette.querySelector('[type=search]').value = '';
-  palette.querySelector('.flist').scrollTop = 0;
+  palette.scrollTop = 0;
   say('');
+  // 선천 인자 후보가 하나뿐인 키보는 처음부터 넣어 둔다
+  const innate = factorDict.filter(d => d.type === '선천' && canHave(d));
+  if (innate.length === 1) slotInput(0).value = innate[0].name;
   $('#sim .portrait').innerHTML = portrait(name, api('kibo', { name }).elements);
 }
 setup('sim', {
